@@ -86,6 +86,3 @@ Qout = 8,49876 L/s, Pj = 98,06911 kPa.
   (pada kasus yang diuji Re selalu di atas 4000).
 - Hasil adalah prediksi model, **belum divalidasi** dengan data laboratorium atau lapangan.
 
-## Lisensi
-
-MIT (atau sesuaikan).

@@ -1,265 +1,583 @@
-\documentclass[conference]{IEEEtran}
-\usepackage{booktabs}
+\documentclass[10pt,a4paper,twocolumn]{article}
+
+% ---------- Paket ----------
+\usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+% Di Overleaf boleh ganti menjadi: \usepackage[indonesian]{babel}
+\usepackage[english]{babel}
+\usepackage[top=2cm,bottom=2cm,left=1.8cm,right=1.8cm,columnsep=0.6cm]{geometry}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
-\usepackage{tabularx}
+\usepackage{array}
+\usepackage{caption}
+\usepackage{titlesec}
+\usepackage{enumitem}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta}
-\usepackage{url}
+\usepackage{siunitx}
+\sisetup{output-decimal-marker={,}, group-separator={.}}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- Format judul bagian (gaya IEEE) ----------
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\Alph{subsection}}
+\titleformat{\section}{\centering\small\bfseries\scshape}{\thesection.}{0.6em}{\MakeUppercase}
+\titleformat{\subsection}{\itshape\small\bfseries}{\thesubsection.}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.2ex plus .3ex}{1ex}
+\titlespacing*{\subsection}{0pt}{1ex plus .3ex}{0.6ex}
+\captionsetup{font=small,labelfont=bf,labelsep=period}
+\captionsetup[table]{textfont=it,name=Tabel}
+\captionsetup[figure]{textfont=it,name=Gambar}
+\setlist{itemsep=0pt,topsep=2pt,leftmargin=1.4em}
+\setlength{\parindent}{1em}
+\renewcommand{\arraystretch}{1.1}
+
+\newcommand{\Qleak}{Q_{\mathrm{leak}}}
+\newcommand{\Qin}{Q_{\mathrm{in}}}
+\newcommand{\Qout}{Q_{\mathrm{out}}}
+\newcommand{\Patm}{P_{\mathrm{atm}}}
 
 \begin{document}
 
-\title{Analisis Karakteristik Aliran dan Penurunan Tekanan pada Sistem Pipa Berkatup Akibat Variasi Debit Masuk dan Koefisien Kerugian Lokal Berbasis Simulasi Pyton dan Mathlab}
+% =====================================================================
+% JUDUL, PENULIS, ABSTRAK
+% =====================================================================
+\twocolumn[{%
+\begin{center}
+{\Large\bfseries ANALISIS PENGARUH DIAMETER KEBOCORAN TERHADAP PENURUNAN TEKANAN
+DAN PERUBAHAN DEBIT ALIRAN PADA SISTEM PERPIPAAN MENGGUNAKAN
+PERSAMAAN BERNOULLI DAN SIMULASI PYTHON}\\[1.2em]
+\begin{minipage}[t]{0.32\textwidth}\centering
+Sahara\\ NRP: 2042261005
+\end{minipage}
+\begin{minipage}[t]{0.32\textwidth}\centering
+Renalia Sahda Susanto\\ NRP: 2042261020
+\end{minipage}
+\begin{minipage}[t]{0.32\textwidth}\centering
+Pancer Kirana Condro Wilah\\ NRP: 204226124 % TODO: lengkapi NRP (10 digit)
+\end{minipage}\\[0.8em]
+\textit{Program Studi Teknik Instrumentasi, Fakultas Vokasi}\\
+\textit{Institut Teknologi Sepuluh Nopember, Surabaya, Indonesia}
+\end{center}
+\hrule\vspace{0.8em}
+\begin{center}\textbf{\small ABSTRAK}\end{center}
+\vspace{-0.3em}
+\begin{small}
+\noindent Penelitian ini menganalisis pengaruh diameter lubang kebocoran terhadap debit kebocoran, tekanan pada titik kebocoran, dan debit aliran utama pada sistem perpipaan air horizontal melalui pemodelan matematis dan simulasi numerik Python. Sistem direpresentasikan sebagai pipa berdiameter dalam \SI{50}{mm} dan panjang total \SI{50}{m}, dengan satu lubang kebocoran pada titik tengah. Model \textit{baseline} menggabungkan persamaan kontinuitas, persamaan energi Bernoulli dengan kehilangan tekanan Darcy--Weisbach, dan persamaan debit \textit{orifice}. Parameter awal mengikuti dokumen tugas besar, yaitu massa jenis air \SI{1000}{\kilogram\per\cubic\metre}, viskositas dinamis \SI{0,001}{\pascal\second}, tekanan suplai \textit{gauge} \SI{200}{kPa}, faktor gesekan Darcy \num{0,02}, dan koefisien debit \num{0,62}. Diameter kebocoran divariasikan dari 0 sampai \SI{5}{mm}. Pengembangan model dilakukan dengan menghitung faktor gesekan tiap segmen menggunakan persamaan Colebrook--White pada beberapa skenario kekasaran absolut karena material pipa belum ditentukan. Pada model \textit{baseline}, diameter kebocoran \SI{5}{mm} menghasilkan debit kebocoran \SI{0,17048}{\litre\per\second}, debit \textit{outlet} \SI{8,69536}{\litre\per\second}, dan tekanan lokal \SI{98,05860}{kPa}. Pada model \textit{enhanced} dengan kekasaran skenario \SI{50}{\micro\metre}, hasil untuk diameter yang sama adalah \SI{0,17049}{\litre\per\second}, \SI{8,49876}{\litre\per\second}, dan \SI{98,06911}{kPa}. Pemeriksaan residual menunjukkan kontinuitas dan neraca tekanan terpenuhi secara numerik. Hasil merupakan prediksi model \textit{steady-state} dan belum divalidasi terhadap data laboratorium atau lapangan. Analisis ini menunjukkan bahwa ukuran kebocoran, tekanan suplai, diameter pipa, koefisien debit, serta kekasaran relatif perlu dipertimbangkan dalam pemodelan kebocoran.
 
-\author{
-\IEEEauthorblockN{Muhammad Daffa Arif Rahmallah [2042261061], Raisya Alifya Widyaningrum [2042261088]}
-\IEEEauthorblockA{Departemen Teknik Instrumentasi, Fakultas Vokasi\\
-Institut Teknologi Sepuluh Nopember (ITS), Surabaya, Indonesia\\}
-}
+\smallskip
+\noindent\textit{Kata kunci:} kebocoran pipa, mekanika fluida, persamaan Bernoulli, Darcy--Weisbach, \textit{orifice}, Colebrook--White, simulasi Python.
+\end{small}
+\vspace{0.6em}\hrule\vspace{0.8em}
+\begin{center}\textbf{\small ABSTRACT}\end{center}
+\vspace{-0.3em}
+\begin{small}
+\noindent This study investigates the effect of leak-orifice diameter on leakage discharge, pressure at the leak junction, and main outlet flow in a horizontal water pipeline using mathematical modeling and Python-based numerical simulation. The system is represented by a \SI{50}{mm} internal-diameter pipe with a total length of \SI{50}{m} and a single leak located at the midpoint. The baseline model combines continuity, the energy equation with Darcy--Weisbach friction losses, and the orifice discharge equation. The baseline parameters follow the original assignment document: water density of \SI{1000}{\kilogram\per\cubic\metre}, dynamic viscosity of \SI{0.001}{\pascal\second}, gauge supply pressure of \SI{200}{kPa}, Darcy friction factor of 0.02, and discharge coefficient of 0.62. Leak diameter is varied from 0 to \SI{5}{mm}. An enhanced model recalculates the friction factor in each pipe segment using the Colebrook--White equation under several absolute-roughness scenarios because the pipe material has not been specified. At a \SI{5}{mm} leak diameter, the baseline model predicts a leakage flow of \SI{0.17048}{\litre\per\second}, an outlet flow of \SI{8.69536}{\litre\per\second}, and a junction pressure of \SI{98.05860}{kPa}. The enhanced model with a \SI{50}{\micro\metre} roughness scenario predicts \SI{0.17049}{\litre\per\second}, \SI{8.49876}{\litre\per\second}, and \SI{98.06911}{kPa}, respectively. Numerical residual checks confirm continuity and pressure-balance consistency. These results are steady-state model predictions and have not been validated against laboratory or field measurements. The analysis indicates that leak size, supply pressure, pipe diameter, discharge coefficient, and relative roughness should be considered in leakage modeling.
 
-\maketitle
+\smallskip
+\noindent\textit{Keywords:} pipe leakage, fluid mechanics, Bernoulli equation, Darcy--Weisbach, orifice, Colebrook--White, Python simulation.
+\end{small}
+\vspace{0.8em}\hrule\vspace{1em}
+}]
 
-\begin{abstract}
-Pengendalian laju aliran fluida menggunakan katup (\textit{control valve}) dan percabangan pipa pada sistem distribusi industri menimbulkan rugi energi mayor akibat gesekan dinding maupun rugi energi minor akibat hambatan lokal. Penelitian ini menganalisis pengaruh variasi debit masuk ($Q_{\text{in}} \in [2{,}0;\, 6{,}0]\text{ L/s}$) dan koefisien kerugian lokal katup ($K_L \in \{1{,}5;\, 4{,}0;\, 10{,}0\}$) terhadap rugi \textit{head} total ($h_L$), penurunan tekanan ($\Delta P$), dan pembagian debit cabang pada pipa air horizontal berdiameter dalam $D = 80\text{ mm}$ ($0{,}080\text{ m}$) dan panjang segmen uji $L = 12{,}0\text{ m}$. Model matematis disusun dari persamaan kontinuitas, persamaan energi Bernoulli dengan rugi gesekan Darcy--Weisbach, serta persamaan Colebrook--White untuk menentukan faktor gesekan turbulen secara iteratif. Simulasi numerik dijalankan menggunakan Python dan MATLAB, lalu divisualisasikan menggunakan Gnuplot. Hasil simulasi menunjukkan bahwa kenaikan debit dari $2{,}0\text{ L/s}$ ke $6{,}0\text{ L/s}$ pada $K_L = 4{,}0$ meningkatkan $\Delta P$ secara kuadratik dari $0{,}4829\text{ kPa}$ menjadi $3{,}9257\text{ kPa}$, sementara peningkatan $K_L$ dari $1{,}5$ ke $10{,}0$ pada $Q_{\text{in}} = 4{,}0\text{ L/s}$ menaikkan $\Delta P$ sebesar $72{,}0\%$. Verifikasi manual menunjukkan galat numerik $< 10^{-10}\%$ terhadap persamaan dasar dalam batas asumsi aliran tunak inkompresibel.
-\end{abstract}
-
-\begin{IEEEkeywords}
-mekanika fluida, rugi head minor, koefisien kerugian katup, persamaan Bernoulli, Colebrook--White, simulasi Python--MATLAB, Gnuplot.
-\end{IEEEkeywords}
-
+% =====================================================================
 \section{Pendahuluan}
 \subsection{Latar Belakang}
-Sistem perpipaan pada instalasi pengolahan air, pembangkit daya, dan proses manufaktur menggunakan katup kontrol (\textit{control valve}) serta percabangan untuk mengatur laju aliran dan distribusi tekanan fluida \cite{cengel2018}. Perubahan posisi bukaan katup mengubah hambatan lokal aliran yang dinyatakan dalam koefisien kerugian minor ($K_L$), sedangkan perubahan laju alir volumetrik ($Q_{\text{in}}$) memengaruhi gesekan sepanjang dinding pipa \cite{white2016}. Kedua fenomena tersebut berinteraksi menentukan total penurunan tekanan ($\Delta P$) yang harus dikompensasi oleh pompa serta memengaruhi pembacaan instrumen proses di lapangan \cite{munson2013}.
+Sistem perpipaan digunakan untuk mengalirkan fluida pada instalasi pengolahan air, proses industri, pembangkit, dan berbagai fasilitas utilitas. Kinerja sistem dipengaruhi oleh tekanan operasi, geometri pipa, karakteristik fluida, serta kondisi hidraulik jaringan. Salah satu gangguan yang dapat terjadi adalah kebocoran akibat korosi, kerusakan material, sambungan yang tidak rapat, atau beban operasi. Kebocoran menyebabkan sebagian fluida keluar dari jalur utama sehingga debit yang menuju \textit{outlet} dan distribusi tekanan di sepanjang pipa dapat berubah. Pengelolaan kebocoran pada jaringan air umumnya mencakup penilaian besarnya kehilangan, deteksi lokasi, dan pengendalian kebocoran \cite{puust2010}.
 
-Pada praktik rekayasa, penentuan faktor gesekan pipa ($f$) pada rezim turbulen tidak dapat diasumsikan konstan karena bergantung pada bilangan Reynolds ($\text{Re}$) dan kekasaran relatif dinding pipa ($\varepsilon/D$) \cite{brki2011}. Oleh karena itu, kajian ini memodelkan sistem pipa horizontal berkatup dengan menggabungkan persamaan kontinuitas, persamaan energi Bernoulli, korelasi Colebrook--White, dan kerugian lokal katup dalam lingkungan komputasi Python dan MATLAB.
+Diameter lubang merupakan parameter geometris penting karena luas penampang lubang lingkaran berbanding lurus dengan kuadrat diameternya. Dalam pendekatan \textit{orifice}, debit kebocoran juga dipengaruhi oleh beda tekanan dan koefisien debit. Namun, koefisien debit tidak selalu konstan untuk semua kondisi. Penelitian \cite{yu2019} melaporkan bahwa rasio diameter lubang terhadap diameter pipa, kondisi tekanan, dan karakteristik bukaan dapat memengaruhi nilai koefisien debit. Penelitian \cite{vanzyl2017} juga menunjukkan bahwa luas bukaan kebocoran pada pipa dapat berubah terhadap tekanan, sehingga persamaan \textit{orifice} dengan luas tetap merupakan penyederhanaan.
+
+Penelitian ini mempertahankan studi kasus pada dokumen tugas besar, yaitu satu kebocoran di tengah pipa horizontal. Analisis dimulai dari model \textit{baseline} dengan faktor gesekan dan koefisien debit konstan, kemudian dikembangkan menjadi model \textit{enhanced} yang menghitung faktor gesekan secara iteratif berdasarkan Reynolds dan kekasaran relatif. Pengembangan ini diperlukan karena faktor gesekan pada aliran turbulen dipengaruhi oleh bilangan Reynolds dan kekasaran relatif pipa, bukan hanya satu nilai tetap \cite{haktanir2004,hafsi2021}.
 
 \subsection{Rumusan Masalah}
-Berdasarkan konteks sistem perpipaan di atas, pertanyaan penelitian terukur dirumuskan sebagai berikut:
-\begin{enumerate}
-    \item Bagaimana pengaruh kuantitatif variasi debit masuk $Q_{\text{in}} \in \{2{,}0;\, 3{,}0;\, 4{,}0;\, 5{,}0;\, 6{,}0\}\text{ L/s}$ terhadap rugi \textit{head} total ($h_L$) dan penurunan tekanan ($\Delta P$) pada pipa horizontal berdiameter $D = 80\text{ mm}$?
-    \item Bagaimana perubahan koefisien kerugian katup $K_L \in \{1{,}5;\, 4{,}0;\, 10{,}0\}$ memengaruhi proporsi kerugian minor terhadap kerugian total serta pembagian debit pada jalur cabang?
-    \item Bagaimana rancangan rantai pengukuran berbasis \textit{differential pressure transmitter} dan \textit{flowmeter} beserta batas resolusi dan biasnya dalam memantau kondisi operasi tersebut?
-\end{enumerate}
+\begin{itemize}
+\item Bagaimana pengaruh diameter lubang kebocoran terhadap debit fluida yang keluar dari pipa?
+\item Bagaimana pengaruh diameter kebocoran terhadap tekanan pada titik kebocoran dalam model yang digunakan?
+\item Bagaimana perubahan debit aliran utama akibat adanya kebocoran?
+\item Apakah hasil simulasi konsisten dengan perhitungan manual dan persamaan dasar?
+\item Bagaimana instrumentasi dapat digunakan untuk memantau tekanan dan debit pada sistem perpipaan?
+\end{itemize}
 
 \subsection{Tujuan Penelitian}
-Penelitian ini bertujuan: (1) menurunkan model matematis rugi energi mayor dan minor pada pipa horizontal berkatup; (2) menyusun program simulasi numerik terstruktur pada Python dan MATLAB yang dapat diulang; (3) menganalisis sensitivitas $\Delta P$ dan $h_L$ melalui grafik Gnuplot; serta (4) mengidentifikasi spesifikasi dan keterbatasan instrumentasi ukur yang relevan.
+\begin{itemize}
+\item Menganalisis pengaruh diameter kebocoran terhadap debit kebocoran.
+\item Menganalisis perubahan tekanan pada titik kebocoran.
+\item Menentukan perubahan debit yang menuju \textit{outlet}.
+\item Menerapkan persamaan kontinuitas, energi, Darcy--Weisbach, dan debit \textit{orifice} dalam model matematis.
+\item Mengembangkan simulasi numerik Python melalui perbandingan model \textit{baseline} dan \textit{enhanced}.
+\item Mengidentifikasi sensor yang relevan untuk pemantauan tekanan dan debit.
+\end{itemize}
 
-\subsection{Asal Parameter dan Batasan Model}
-Seluruh parameter masukan ditelusuri dari rujukan standar teknik fluida sebagaimana dirangkum pada Tabel~\ref{tab:parameter}. Model dibatasi pada aliran tunak (\textit{steady-state}), fluida \textit{Newtonian} inkompresibel pada temperatur konstan $25^\circ\text{C}$, pipa silinder horizontal ($\Delta z = 0$), serta tanpa fenomena kavitasi maupun gelombang tekanan transien.
+\subsection{Manfaat Penelitian}
+Penelitian ini diharapkan membantu memahami penerapan mekanika fluida pada permasalahan perpipaan, memperkenalkan pemodelan numerik yang dapat diulang, dan menunjukkan hubungan antara hasil analisis fisika dengan kebutuhan pengukuran instrumentasi. Program simulasi juga dapat digunakan sebagai sarana pembelajaran untuk mengevaluasi pengaruh perubahan parameter operasi dan geometri terhadap respons hidraulik sistem.
 
-\begin{table}[htbp]
-  \centering
-  \caption{Parameter Masukan Model Simulasi dan Asal Rujukan}
-  \label{tab:parameter}
-  \begin{tabular}{@{} >{\raggedright\arraybackslash}p{2.1cm} c l >{\raggedright\arraybackslash}p{2.3cm} @{}}
-    \toprule
-    \textbf{Parameter} & \textbf{Simbol} & \textbf{Nilai} & \textbf{Sumber Acuan} \\
-    \midrule
-    Densitas air ($25^\circ\text{C}$) & $\rho$ & $997.0\text{ kg/m}^3$ & Cengel \& Cimbala \cite{cengel2018} \\
-    Viskositas dinamik & $\mu$ & $8.90 \times 10^{-4}\text{ Pa}\cdot\text{s}$ & Cengel \& Cimbala \cite{cengel2018} \\
-    Diameter dalam pipa & $D$ & $0.080\text{ m}$ ($80\text{ mm}$) & Spesifikasi pipa uji \\
-    Panjang segmen uji & $L$ & $12.0\text{ m}$ & Konfigurasi sistem \\
-    Kekasaran baja komersial & $\varepsilon$ & $4.16 \times 10^{-5}\text{ m}$ & White \cite{white2016} \\
-    Percepatan gravitasi & $g$ & $9.81\text{ m/s}^2$ & Konstanta standar \\
-    Debit masuk (variasi) & $Q_{\text{in}}$ & $2.0\text{--}6.0\text{ L/s}$ & Rentang operasi uji \\
-    Koefisien katup (variasi) & $K_L$ & $1.5,\; 4.0,\; 10.0$ & Bukaan katup \cite{munson2013} \\
-    \bottomrule
-  \end{tabular}
-\end{table}
+\subsection{Batasan Masalah}
+\begin{itemize}
+\item Fluida yang digunakan adalah air dengan massa jenis dan viskositas konstan.
+\item Aliran dianggap tunak, tidak termampatkan, dan pipa dipasang horizontal.
+\item Model terdiri atas satu pipa silinder dan satu lubang kebocoran pada titik tengah.
+\item Tekanan suplai dianggap konstan pada setiap rangkaian simulasi.
+\item Model \textit{baseline} menggunakan faktor gesekan Darcy \num{0,02} dan koefisien debit \num{0,62}.
+\item Material pipa belum ditentukan; karena itu, kekasaran absolut hanya digunakan sebagai skenario sensitivitas numerik.
+\item Efek transien, deformasi dinding, geometri retakan, kehilangan minor, katup, pompa, dan percabangan lain tidak dimodelkan.
+\item Seluruh hasil merupakan simulasi numerik dan bukan data eksperimen laboratorium atau lapangan.
+\end{itemize}
 
-\section{Model Fisika dan Penurunan Persamaan}
-\subsection{Skema Sistem dan Domain Keberlakuan}
-Sistem perpipaan direpresentasikan pada sumbu koordinat horizontal-$x$ dengan titik $1$ sebagai sisi hulu (\textit{inlet}) dan titik $2$ sebagai sisi hilir setelah melewati katup kontrol (Gambar~\ref{fig:skema}). Untuk percabangan paralel pada simulasi pembagian aliran, jalur utama (\textit{run}) memiliki hambatan tetap ($K_{L,\text{run}} = 0{,}5$), sedangkan jalur cabang dikendalikan oleh katup variabel ($K_{L,\text{cab}}$). Model berlaku pada rezim turbulen penuh ($\text{Re} > 4000$) dan rasio kekasaran relatif $\varepsilon/D = 5{,}75 \times 10^{-4}$.
-
-\begin{figure}[htbp]
-  \centering
-  \begin{tikzpicture}[scale=0.82, >=Stealth]
-    % Sumbu acuan x
-    \draw[dashed, gray!70] (-0.4,0) -- (8.1,0) node[right, black] {$x$};
-
-    % Dinding pipa horizontal (atas & bawah)
-    \draw[very thick] (0,0.6) -- (7.6,0.6);
-    \draw[very thick] (0,-0.6) -- (7.6,-0.6);
-
-    % Blok katup (control valve) di tengah
-    \fill[white] (3.4,-0.52) rectangle (4.6,0.52);
-    \draw[thick] (3.4,-0.52) rectangle (4.6,0.52);
-    \draw[thick] (3.4,-0.52) -- (4.6,0.52);
-    \draw[thick] (3.4,0.52) -- (4.6,-0.52);
-
-    % Batang & label katup di atas
-    \draw[thick] (4.0,0.52) -- (4.0,1.05);
-    \draw[thick] (3.55,1.05) -- (4.45,1.05) node[above, midway] {Katup ($K_L$)};
-
-    % Panah aliran masuk (ke kanan)
-    \draw[->, very thick] (0.2,0.15) -- (1.6,0.15) node[midway, above] {$Q_{\text{in}},\, v_1$};
-
-    % Titik pengukuran tekanan P_1 dan P_2
-    \fill (2.1,0.6) circle (2.2pt) node[above=2pt] {$P_1$};
-    \fill (5.5,0.6) circle (2.2pt) node[above=2pt] {$P_2$};
-
-    % Penanda diameter D di sisi kiri luar/awal pipa
-    \draw[<->, thick] (-0.2,-0.6) -- (-0.2,0.6) node[midway, left=2pt] {$D$};
-
-    % Penanda panjang L di bawah pipa
-    \draw[thin, dotted] (0,-0.6) -- (0,-1.05);
-    \draw[thin, dotted] (7.6,-0.6) -- (7.6,-1.05);
-    \draw[<->, thick] (0,-0.95) -- (7.6,-0.95) node[midway, below=2pt] {$L = 12{,}0\text{ m}$};
-  \end{tikzpicture}
-  \caption{Skema kontrol volume aliran fluida pada pipa horizontal berkatup dengan titik pengukuran tekanan $P_1$ dan $P_2$ ($\Delta z = 0$).}
-  \label{fig:skema}
-\end{figure}
-
-\subsection{Penurunan Persamaan Fluida}
-Berdasarkan persamaan kontinuitas untuk fluida tak-termampatkan pada penampang lingkaran seragam $A = \frac{\pi D^2}{4}$:
+% =====================================================================
+\section{Landasan Teori dan Tinjauan Pustaka}
+\subsection{Debit Aliran dan Persamaan Kontinuitas}
+Debit volumetrik didefinisikan sebagai volume fluida yang melewati suatu penampang per satuan waktu. Untuk aliran satu dimensi, debit dapat dinyatakan sebagai hasil kali luas penampang dan kecepatan rata-rata. Dasar konsep debit dan konservasi massa merujuk pada literatur mekanika fluida \cite{cengel2018,fox2015,white2016}.
 \begin{equation}
-Q_{\text{in}} = A v_1 = A v_2 \implies v = \frac{4 Q_{\text{in}}}{\pi D^2}
+Q = \frac{V}{t} = A\,v
+\end{equation}
+Untuk aliran tunak dan fluida tidak termampatkan, neraca massa pada titik kebocoran menghasilkan:
+\begin{equation}
+\Qin = \Qout + \Qleak
 \label{eq:kontinuitas}
 \end{equation}
-dengan $v$ kecepatan rata-rata ($\text{m/s}$). Karakteristik rezim aliran ditentukan melalui bilangan Reynolds:
+Persamaan tersebut menyatakan bahwa debit yang masuk ke segmen pertama terbagi menjadi debit yang keluar melalui \textit{outlet} utama dan debit yang keluar melalui lubang kebocoran.
+
+\subsection{Persamaan Energi Bernoulli dan Kehilangan Tekanan}
+Persamaan energi untuk aliran nyata dapat ditulis dalam bentuk \textit{head} dengan memasukkan kehilangan energi. Untuk pipa horizontal, perubahan elevasi dapat diabaikan. Kehilangan tekanan mayor akibat gesekan pada pipa lurus dihitung menggunakan persamaan Darcy--Weisbach:
 \begin{equation}
-\text{Re} = \frac{\rho v D}{\mu}
-\label{eq:reynolds}
+\Delta P = f\,\frac{L}{D}\,\frac{\rho v^{2}}{2}
+\label{eq:darcy}
 \end{equation}
-Persamaan energi mekanik antara titik $1$ dan titik $2$ pada pipa horizontal ($z_1 = z_2$, $v_1 = v_2 = v$) dinyatakan sebagai:
+dengan $f$ merupakan faktor gesekan Darcy, $L$ panjang pipa, $D$ diameter dalam pipa, $\rho$ massa jenis fluida, dan $v$ kecepatan rata-rata. Karena luas penampang pipa $A_p=\pi D^{2}/4$ dan $v=Q/A_p$, persamaan kehilangan tekanan dapat ditulis:
 \begin{equation}
-\frac{P_1}{\rho g} + \frac{v_1^2}{2g} + z_1 = \frac{P_2}{\rho g} + \frac{v_2^2}{2g} + z_2 + h_L \implies \frac{\Delta P}{\rho g} = h_L
-\label{eq:bernoulli}
+\Delta P_i = K_i Q_i^{2}, \qquad K_i=\frac{f_i L_i \rho}{2 D A_p^{2}}
+\label{eq:K}
 \end{equation}
-Rugi \textit{head} total ($h_L$) merupakan penjumlahan rugi gesekan mayor Darcy--Weisbach dan rugi minor katup:
+Pada model dua segmen, segmen pertama membawa debit total $\Qin$, sedangkan segmen kedua membawa debit utama $\Qout$. Tekanan pada titik kebocoran dinyatakan sebagai $P_j$.
+
+\subsection{Persamaan Debit Orifice}
+Debit yang keluar melalui lubang kebocoran dimodelkan menggunakan persamaan \textit{orifice}:
 \begin{equation}
-h_L = h_f + h_m = \left(f \frac{L}{D} + K_L\right) \frac{v^2}{2g}
-\label{eq:headloss}
+\Qleak = C_d A_{\mathrm{leak}} \sqrt{\frac{2\,(P_j-\Patm)}{\rho}}
+\label{eq:orifice}
 \end{equation}
-Untuk aliran turbulen ($\text{Re} > 4000$), faktor gesekan Darcy $f$ diselesaikan secara iteratif melalui persamaan implisit Colebrook--White \cite{brki2011}:
 \begin{equation}
-\frac{1}{\sqrt{f}} = -2{,}0 \log_{10}\left(\frac{\varepsilon / D}{3{,}7} + \frac{2{,}51}{\text{Re}\sqrt{f}}\right)
+A_{\mathrm{leak}} = \frac{\pi d^{2}}{4}
+\end{equation}
+$C_d$ adalah koefisien debit, $d$ diameter lubang, $P_j$ tekanan lokal pada titik kebocoran, dan $\Patm$ tekanan di luar lubang. Persamaan ini mengasumsikan bukaan tetap dan beda tekanan diketahui. Pada pipa nyata, bentuk lubang, kelengkungan dinding, dan deformasi bukaan dapat memengaruhi hubungan tekanan--debit. Penelitian \cite{yu2019} melaporkan variasi $C_d$ sekitar \numrange{0,60}{0,85} pada kondisi eksperimen yang mereka uji; rentang tersebut tidak boleh dianggap sebagai nilai universal. Penelitian \cite{vanzyl2017} mengusulkan pendekatan \textit{orifice} termodifikasi untuk memperhitungkan perubahan luas bukaan terhadap tekanan.
+
+\subsection{Bilangan Reynolds dan Faktor Gesekan}
+Bilangan Reynolds digunakan untuk mengidentifikasi karakter aliran:
+\begin{equation}
+\mathrm{Re} = \frac{\rho v D}{\mu}
+\end{equation}
+Pada aliran laminar berkembang penuh dalam pipa bundar, faktor gesekan Darcy dapat dihitung dengan $f=64/\mathrm{Re}$. Untuk aliran turbulen, faktor gesekan dipengaruhi Reynolds dan kekasaran relatif $\varepsilon/D$. Persamaan Colebrook--White dinyatakan sebagai:
+\begin{equation}
+\frac{1}{\sqrt{f}} = -2\log_{10}\!\left[\frac{\varepsilon}{3{,}7D}+\frac{2{,}51}{\mathrm{Re}\sqrt{f}}\right]
 \label{eq:colebrook}
 \end{equation}
-Dengan mensubstitusikan Persamaan~(\ref{eq:kontinuitas}) dan (\ref{eq:headloss}) ke Persamaan~(\ref{eq:bernoulli}), penurunan tekanan total diperoleh:
-\begin{equation}
-\Delta P = P_1 - P_2 = \frac{8 \rho}{\pi^2 D^4}\left(f\frac{L}{D} + K_L\right) Q_{\text{in}}^2
-\label{eq:deltap}
-\end{equation}
+Persamaan Colebrook--White bersifat implisit terhadap $f$ sehingga penyelesaiannya dilakukan secara iteratif. Penggunaan algoritma numerik untuk menghitung faktor gesekan pada model pipa telah dibahas oleh \cite{haktanir2004}, sedangkan \cite{hafsi2021} membahas pendekatan eksplisit untuk persamaan tersebut.
 
-Pada skenario percabangan paralel dua jalur yang mengalami beda tekanan ujung-ke-ujung $\Delta P_{\text{cab}}$ yang sama, perbandingan debit pada jalur utama ($Q_{\text{run}}$) dan jalur cabang berkatup ($Q_{\text{cab}}$) memenuhi:
-\begin{equation}
-\frac{Q_{\text{cab}}}{Q_{\text{run}}} = \sqrt{\frac{f_{\text{run}}(L/D) + K_{L,\text{run}}}{f_{\text{cab}}(L/D) + K_{L,\text{cab}}}}, \qquad Q_{\text{in}} = Q_{\text{run}} + Q_{\text{cab}}
-\label{eq:cabang}
-\end{equation}
+\subsection{Tinjauan Penelitian Terdahulu}
+Penelitian \cite{puust2010} mengelompokkan pengelolaan kebocoran jaringan pipa ke dalam penilaian kehilangan, deteksi, dan pengendalian. Penelitian \cite{yu2019} menguji pengaruh rasio diameter lubang terhadap diameter pipa dan menemukan bahwa koefisien debit berubah terhadap kondisi geometri serta tekanan. Penelitian \cite{vanzyl2017} menunjukkan bahwa asumsi luas kebocoran tetap dapat menimbulkan penyimpangan apabila bukaan berubah akibat tekanan. Kajian \cite{brunone2022} membahas eksperimen transien untuk identifikasi kebocoran melalui gelombang tekanan. Karena penelitian ini menggunakan pendekatan \textit{steady-state}, metode transien tersebut ditempatkan sebagai pengembangan lanjutan, bukan bagian dari model yang disimulasikan.
 
-\section{Metodologi Simulasi dan Verifikasi Numerik}
-\subsection{Rancangan Eksperimen Numerik Terkontrol}
-Simulasi diimplementasikan dalam dua lingkungan komputasi (Python 3 dan MATLAB) dengan struktur fungsi modular untuk memastikan keterulangan hasil:
-\begin{itemize}
-    \item \textbf{Eksperimen I (Variasi Debit Masuk):} $Q_{\text{in}}$ diubah pada $5$ nilai ($2{,}0$; $3{,}0$; $4{,}0$; $5{,}0$; dan $6{,}0\text{ L/s}$) pada setiap tingkat bukaan katup $K_L \in \{1{,}5;\, 4{,}0;\, 10{,}0\}$ ($15$ titik uji).
-    \item \textbf{Eksperimen II (Pembagian Debit Cabang):} Pada $Q_{\text{in}} = 4{,}0\text{ L/s}$ tetap, koefisien katup cabang $K_{L,\text{cab}}$ divariasikan dari $1{,}0$ hingga $12{,}0$ sementara $K_{L,\text{run}} = 0{,}5$ dijaga konstan.
-\end{itemize}
-\includegraphics[width=\columnwidth]{Code_Generated_Image (3).png} 
+Berdasarkan literatur tersebut, penelitian ini tidak mengklaim menemukan persamaan kebocoran baru. Fokus pengembangan tugas besar adalah membandingkan model \textit{baseline} dengan faktor gesekan konstan terhadap model \textit{enhanced} yang menghitung faktor gesekan tiap segmen berdasarkan Reynolds dan kekasaran relatif, kemudian menguji sensitivitas tekanan suplai, diameter pipa, kekasaran, dan koefisien debit.
 
-\subsection{Verifikasi Analitik dan Batas Validasi}
-Verifikasi dilakukan dengan membandingkan keluaran program terhadap perhitungan manual pada titik uji $Q_{\text{in}} = 4{,}0 \times 10^{-3}\text{ m}^3/\text{s}$ dan $K_L = 4{,}0$:
-\begin{align*}
-A &= \frac{\pi (0{,}080)^2}{4} = 5{,}02655 \times 10^{-3}\text{ m}^2 \\
-v &= \frac{4{,}0 \times 10^{-3}}{5{,}02655 \times 10^{-3}} = 0{,}79577\text{ m/s} \\
-\text{Re} &= \frac{997{,}0 \times 0{,}79577 \times 0{,}080}{8{,}90 \times 10^{-4}} = 7{,}1313 \times 10^4 \quad (\text{Turbulen}) \\
-f &= 0{,}02139 \quad (\text{konvergen dalam } 6 \text{ iterasi, tol } 10^{-12}) \\
-h_L &= \left(0{,}02139 \times \frac{12{,}0}{0{,}080} + 4{,}0\right) \frac{(0{,}79577)^2}{2 \times 9{,}81} = 0{,}23272\text{ m} \\
-\Delta P &= 997{,}0 \times 9{,}81 \times 0{,}23272 = 2276{,}1\text{ Pa} = 2{,}2761\text{ kPa}
-\end{align*}
-Galat relatif antara keluaran Python, MATLAB, dan perhitungan manual tercatat sebesar $4{,}2 \times 10^{-12}\%$, membuktikan konsistensi algoritma numerik. Namun, verifikasi ini merupakan konsistensi internal persamaan dan belum divalidasi dengan data pengujian eksperimental di laboratorium.
+% =====================================================================
+\section{Metode Penelitian}
+\subsection{Jenis dan Pendekatan Penelitian}
+Penelitian menggunakan pendekatan kuantitatif melalui pemodelan matematis dan eksperimen numerik. Variabel diubah secara terkontrol menggunakan program Python. Tidak dilakukan pengukuran laboratorium atau pengambilan data lapangan. Oleh karena itu, istilah verifikasi pada penelitian ini merujuk pada pemeriksaan konsistensi persamaan dan penyelesaian numerik, bukan validasi eksperimental.
 
-\section{Hasil Simulasi dan Analisis}
-\subsection{Pengaruh Debit Masuk dan Koefisien Katup terhadap $\Delta P$ dan $h_L$}
-Ringkasan hasil simulasi numerik untuk variasi debit masuk dan koefisien kerugian katup disajikan pada Tabel~\ref{tab:hasil_utama}. Untuk menampilkan grafik luaran Gnuplot, pastikan berkas gambar \texttt{grafik1\_dp\_qin.png}, \texttt{grafik2\_hl\_qin.png}, dan \texttt{grafik3\_f\_re.png} berada pada direktori yang sama dengan berkas \texttt{.tex}, lalu hapus tanda komentar (\texttt{\%}) pada blok gambar di bawah.
+\subsection{Deskripsi Sistem}
+Sistem terdiri atas pipa horizontal dengan satu lubang kebocoran di titik tengah. Segmen pertama memiliki panjang \SI{25}{m} dan membawa debit total $\Qin$. Segmen kedua memiliki panjang \SI{25}{m} dan membawa debit utama $\Qout$. Debit yang keluar melalui lubang dinyatakan sebagai $\Qleak$. Tekanan pada titik pertemuan kedua segmen adalah $P_j$ (Gambar~\ref{fig:skema}).
 
-\begin{table}[htbp]
+\begin{figure}[t]
 \centering
-\caption{Hasil Simulasi Numerik Variasi Debit Masuk ($Q_{\text{in}}$) dan Koefisien Katup ($K_L$)}
-\label{tab:hasil_utama}
-\begin{tabular}{@{}cccccc@{}}
+\begin{tikzpicture}[scale=0.92,>=Stealth,font=\scriptsize]
+  % pipa
+  \draw[line width=4pt,blue!60!black] (0,0) -- (8,0);
+  % arah aliran
+  \draw[->,thick] (0.3,0.45) -- (1.5,0.45) node[midway,above] {aliran};
+  \draw[->,thick] (6.3,0.45) -- (7.5,0.45);
+  % kebocoran
+  \draw[->,very thick,orange!85!black] (4,-0.15) -- (4,-1.0) node[below] {$\Qleak$ ($d$)};
+  \node[above] at (4,0.15) {$P_j$};
+  % inlet dan outlet
+  \node[left,align=center] at (0,0) {Inlet\\$P_s,\ \Qin$};
+  \node[right,align=center] at (8,0) {\textit{Outlet}\\$\Qout$};
+  % sumbu x
+  \draw[->] (0,-1.5) -- (8.6,-1.5) node[right] {$x$};
+  \foreach \x/\l in {0/0,4/25,8/50}{
+    \draw (\x,-1.45) -- (\x,-1.55) node[below,yshift=-1pt] {\l\,m};
+  }
+  \draw[<->] (0,-2.2) -- (4,-2.2) node[midway,below] {Segmen 1: $L_1=\SI{25}{m}$};
+  \draw[<->] (4,-2.2) -- (8,-2.2) node[midway,below] {Segmen 2: $L_2=\SI{25}{m}$};
+\end{tikzpicture}
+\caption{Skema konseptual sistem perpipaan satu kebocoran.}
+\label{fig:skema}
+\end{figure}
+
+\subsection{Variabel Penelitian}
+\begin{table}[t]
+\centering\small
+\caption{Variabel penelitian}
+\label{tab:variabel}
+\begin{tabular}{@{}p{2.2cm}p{5.4cm}@{}}
 \toprule
-$Q_{\text{in}}$ & $\text{Re}$ & $f$ & \multicolumn{3}{c}{Penurunan Tekanan $\Delta P$ (kPa)} \\
-\cmidrule(lr){4-6}
-(L/s) & ($\times 10^4$) & (-) & $K_L = 1{,}5$ & $K_L = 4{,}0$ & $K_L = 10{,}0$ \\
+\textbf{Jenis variabel} & \textbf{Variabel}\\
 \midrule
-2,0 & 3,566 & 0,02402 & 0,4042 & 0,4829 & 0,6720 \\
-3,0 & 5,348 & 0,02238 & 0,8642 & 1,0414 & 1,4668 \\
-4,0 & 7,131 & 0,02139 & 1,4880 & 1,8031 & 2,5593 \\
-5,0 & 8,914 & 0,02070 & 2,2728 & 2,7652 & 3,9468 \\
-6,0 & 10,697 & 0,02019 & 3,2167 & 3,9257 & 5,6272 \\
+Bebas utama & Diameter lubang kebocoran (0--\SI{5}{mm})\\
+Terikat & Debit kebocoran, debit \textit{outlet}, tekanan pada titik kebocoran\\
+Kontrol \textit{baseline} & $D, L_1, L_2, P_s, \rho, \mu, f, C_d, \Patm$\\
+Variabel sensitivitas & Tekanan suplai, diameter pipa, kekasaran absolut, koefisien debit\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\begin{figure}[htbp]
+\subsection{Parameter Simulasi}
+\begin{table}[t]
+\centering\small
+\caption{Parameter simulasi}
+\label{tab:parameter}
+\begin{tabular}{@{}lcl@{}}
+\toprule
+\textbf{Parameter} & \textbf{Simbol} & \textbf{Nilai}\\
+\midrule
+Massa jenis air & $\rho$ & \SI{1000}{\kilogram\per\cubic\metre}\\
+Viskositas dinamis & $\mu$ & \SI{0,001}{\pascal\second}\\
+Diameter dalam pipa & $D$ & \SI{0,05}{m}\\
+Panjang total pipa & $L$ & \SI{50}{m}\\
+Panjang segmen 1 dan 2 & $L_1;L_2$ & \SI{25}{m}; \SI{25}{m}\\
+Tekanan suplai \textit{gauge} & $P_s$ & \SI{200000}{Pa}\\
+Faktor gesekan \textit{baseline} & $f$ & \num{0,02}\\
+Koefisien debit \textit{baseline} & $C_d$ & \num{0,62}\\
+Tekanan luar \textit{gauge} & $\Patm$ & \SI{0}{Pa}\\
+Diameter kebocoran & $d$ & 0; 1; 2; 3; 4; \SI{5}{mm}\\
+\bottomrule
+\end{tabular}
+\end{table}
+Nilai di atas mengikuti parameter asumsi pada dokumen tugas besar. Material pipa tidak ditetapkan karena dokumen sumber tidak menyebutkannya. Untuk model \textit{enhanced}, kekasaran absolut $\varepsilon$ diuji sebagai skenario \SI{0}{\micro\metre}, \SI{5}{\micro\metre}, dan \SI{50}{\micro\metre}. Nilai-nilai ini merupakan parameter sensitivitas, bukan identifikasi material atau spesifikasi pipa aktual.
+
+\subsection{Penurunan Model Baseline}
+Luas penampang pipa dihitung menggunakan $A_p=\pi D^{2}/4$. Dengan faktor gesekan konstan, kehilangan tekanan pada masing-masing segmen dapat ditulis sebagai:
+\begin{align}
+P_s - P_j &= K_1 \Qin^{2} \label{eq:seg1}\\
+P_j - \Patm &= K_2 \Qout^{2} \label{eq:seg2}
+\end{align}
+dengan $K_i$ seperti pada Persamaan~\eqref{eq:K}. Substitusi persamaan segmen kedua ke persamaan \textit{orifice} menghasilkan $\Qleak=\alpha\,\Qout$, dengan:
+\begin{equation}
+\alpha = C_d A_{\mathrm{leak}}\sqrt{\frac{2K_2}{\rho}}
+\label{eq:alpha}
+\end{equation}
+Berdasarkan kontinuitas, $\Qin=(1+\alpha)\Qout$. Dengan menggabungkan neraca tekanan kedua segmen, debit \textit{outlet} diperoleh:
+\begin{equation}
+\Qout = \sqrt{\frac{P_s-\Patm}{K_1(1+\alpha)^{2}+K_2}}
+\label{eq:qout}
+\end{equation}
+\begin{equation}
+\Qleak=\alpha\,\Qout,\qquad \Qin=\Qout+\Qleak,\qquad P_j=\Patm+K_2\Qout^{2}
+\end{equation}
+Persamaan tertutup ini digunakan untuk menghitung model \textit{baseline} dan mereproduksi tabel awal pada dokumen sumber.
+
+\subsection{Pengembangan Model Enhanced}
+Pada model \textit{enhanced}, faktor gesekan segmen pertama dan kedua tidak dipatok sama. Untuk setiap tebakan debit \textit{outlet}, program menghitung kecepatan, Reynolds, dan faktor gesekan Colebrook--White pada segmen kedua. Tekanan lokal dihitung dari kehilangan tekanan segmen kedua. Debit kebocoran kemudian dihitung menggunakan persamaan \textit{orifice}, sehingga debit masuk dapat diperoleh dari kontinuitas. Selanjutnya program menghitung Reynolds dan faktor gesekan segmen pertama serta kehilangan tekanannya.
+\begin{equation}
+F(\Qout) = P_s - P_j(\Qout) - \Delta P_1\!\big(\Qin(\Qout)\big) = 0
+\label{eq:F}
+\end{equation}
+Akar persamaan tersebut dicari menggunakan metode \textit{bisection}. Prosedur ini diulang sampai selisih batas akar lebih kecil dari toleransi numerik. Pada kasus yang diuji, Reynolds kedua segmen berada di atas \num{4000} sehingga persamaan Colebrook--White digunakan pada rezim turbulen. Program memberikan penanganan khusus apabila Reynolds berada di daerah transisi \numrange{2300}{4000}; hasil transisi tidak dipaksakan menggunakan persamaan turbulen.
+
+\subsection{Rancangan Eksperimen Numerik}
+Rancangan lima eksperimen numerik dirangkum pada Tabel~\ref{tab:rancangan}, dengan variabel dan parameter pada Tabel~\ref{tab:variabel} dan~\ref{tab:parameter}.
+
+\subsection{Verifikasi Numerik}
+Verifikasi dilakukan dengan tiga pemeriksaan. Pertama, residual kontinuitas dihitung sebagai $r_Q=\Qin-\Qout-\Qleak$. Kedua, residual neraca tekanan dihitung dari selisih antara tekanan suplai dan jumlah kehilangan tekanan kedua segmen. Ketiga, debit kebocoran hasil program dibandingkan dengan nilai dari persamaan \textit{orifice}. Residual yang mendekati nol menunjukkan konsistensi internal penyelesaian numerik. Pemeriksaan tersebut tidak menggantikan validasi terhadap data pengukuran independen.
+
+\subsection{Keterbatasan Metodologi}
+Model mengasumsikan aliran tunak, pipa horizontal, satu kebocoran, fluida inkompresibel, dan tekanan suplai tetap pada setiap skenario. Model tidak memperhitungkan kehilangan minor, perubahan bentuk lubang, elastisitas dinding pipa, efek transien, pompa, katup, percabangan, atau kondisi lingkungan di luar pipa. Kekasaran pipa belum diketahui sehingga hasil \textit{enhanced} untuk $\varepsilon=\SI{50}{\micro\metre}$ hanya merupakan satu skenario sensitivitas.
+
+% --- TAMBAHAN BARU (untuk rubrik kriteria C): hapus tanda % pada tautan setelah repo dibuat
+\subsection{Ketersediaan Program}
+Simulasi dibuat dengan Python dan dapat dijalankan ulang melalui berkas \texttt{simulasi\_kebocoran.py} dengan perintah \texttt{python simulasi\_kebocoran.py}. Parameter masukan ($D$, $P_s$, $f$, $C_d$, $\varepsilon$, dan diameter kebocoran) dapat diubah pada bagian konfigurasi program. Keluaran berupa tabel CSV dan grafik PNG disimpan otomatis ke folder \texttt{output/}, dan prosedur lengkap dijelaskan pada \texttt{README.md} di repositori: \url{https://github.com/USERNAME/NAMA-REPO} % TODO: ganti tautan
+
+% =====================================================================
+\section{Hasil dan Pembahasan}
+\subsection{Hasil Simulasi Baseline}
+Tabel~\ref{tab:baseline} menyajikan hasil model \textit{baseline} untuk diameter kebocoran 0--\SI{5}{mm}. Hasil ini mereproduksi angka yang tercantum pada dokumen awal, dengan perhitungan internal menggunakan persamaan tertutup yang sama.
+
+Debit kebocoran meningkat dari \SI{0}{\litre\per\second} pada kondisi tanpa kebocoran menjadi \SI{0,17048}{\litre\per\second} pada diameter \SI{5}{mm}. Peningkatan tersebut terutama berkaitan dengan pertambahan luas lubang yang sebanding dengan kuadrat diameter. Pada saat yang sama, debit \textit{outlet} turun dari \SI{8,78102}{\litre\per\second} menjadi \SI{8,69536}{\litre\per\second}. Tekanan lokal pada titik kebocoran turun dari \SI{100,000}{kPa} menjadi \SI{98,05860}{kPa}. Tren ini berlaku untuk geometri, parameter, dan asumsi model yang digunakan; hasil tidak dapat langsung digeneralisasi ke jaringan pipa yang lebih kompleks.
+
+\textbf{Contoh perhitungan manual untuk diameter kebocoran \SI{3}{mm} (model \textit{baseline}):}
+\begin{align*}
+A_p &= \frac{\pi(0{,}05)^2}{4} = \num{1,96350e-3}\ \si{\metre\squared}\\
+A_{\mathrm{leak}} &= \frac{\pi(0{,}003)^2}{4} = \num{7,06858e-6}\ \si{\metre\squared}\\
+K_1=K_2 &= \frac{fL\rho}{2DA_p^2} = \num{1,29691e9}\ \si{\pascal\second\squared\per\metre\tothe{6}}\\
+\alpha &= C_d A_{\mathrm{leak}}\sqrt{\tfrac{2K_2}{\rho}} = 0{,}00705820\\
+\Qout &= \sqrt{\tfrac{P_s-\Patm}{K_1(1+\alpha)^2+K_2}}\\
+&= \SI{0,00875008}{\cubic\metre\per\second} = \SI{8,75008}{\litre\per\second}\\
+\Qleak &= \alpha\Qout = \SI{0,00006176}{\cubic\metre\per\second}\\
+&= \SI{0,06176}{\litre\per\second}\\
+\Qin &= \Qout+\Qleak = \SI{8,81184}{\litre\per\second}\\
+P_j &= \Patm + K_2\Qout^2 = \SI{99296,67}{Pa} = \SI{99,29667}{kPa}\\
+\mathrm{Re} &= \frac{\rho(\Qout/A_p)D}{\mu} = \num{222819}
+\end{align*}
+sehingga aliran berada pada rezim turbulen. Pemeriksaan kontinuitas menghasilkan $\Qin-\Qout-\Qleak\approx 0$. Perbandingan angka manual di atas dengan keluaran program menunjukkan galat relatif di bawah \SI{0,001}{\percent} untuk seluruh besaran (berkas \texttt{verifikasi\_manual\_vs\_program.csv}).
+
+\begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{Gemini_Generated_Image_hdv2gwhdv2gwhdv2 (1).jpg}
-\caption{Pengaruh debit masuk $Q_{\text{in}}$ (L/s) terhadap penurunan tekanan total $\Delta P$ (kPa) pada variasi koefisien kerugian katup $K_L \in \{1{,}5;\, 4{,}0;\, 10{,}0\}$.}
-\label{fig:grafik_dp}
+\includegraphics[width=\columnwidth]{figures/grafik_C_Qleak.png}
+\caption{Perbandingan debit kebocoran terhadap diameter lubang.}
+\label{fig:qleak}
 \end{figure}
 
-\begin{figure}[htbp]
+\subsection{Perbandingan Model Baseline dan Enhanced}
+Model \textit{enhanced} menggunakan faktor gesekan Colebrook--White yang dihitung terpisah pada setiap segmen dengan skenario kekasaran absolut $\varepsilon=\SI{50}{\micro\metre}$. Karena material pipa belum ditentukan, hasil ini tidak dianggap sebagai representasi pasti suatu material. Perbandingan pada Tabel~\ref{tab:banding} menunjukkan bahwa debit kebocoran kedua model hampir sama, sedangkan debit \textit{outlet} berbeda karena faktor gesekan \textit{enhanced} lebih besar daripada nilai \textit{baseline} \num{0,02} pada konfigurasi ini.
+
+Pada diameter kebocoran \SI{5}{mm}, debit \textit{outlet enhanced} sebesar \SI{8,49876}{\litre\per\second}, lebih rendah sekitar \SI{2,261}{\percent} dibandingkan \textit{baseline} \SI{8,69536}{\litre\per\second}. Faktor gesekan \textit{enhanced} pada segmen pertama dan kedua masing-masing sekitar \num{0,020915} dan \num{0,020938} untuk kondisi tersebut. Debit kebocoran berubah sangat kecil, dari \SI{0,170482}{\litre\per\second} menjadi \SI{0,170491}{\litre\per\second}. Hal ini terjadi karena tekanan lokal pada dua model relatif berdekatan, sedangkan perubahan faktor gesekan memengaruhi hubungan antara debit dan kehilangan tekanan sepanjang pipa.
+
+\begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{Gemini_Generated_Image_hdv2gwhdv2gwhdv2 (2).jpg}
-\caption{Hubungan debit masuk $Q_{\text{in}}$ (L/s) terhadap rugi \textit{head} total $h_L$ (m) pada variasi $K_L$.}
-\label{fig:grafik_hl}
+\includegraphics[width=\columnwidth]{figures/grafik_C_Pj.png}
+\caption{Perbandingan tekanan lokal terhadap diameter lubang.}
+\label{fig:pj}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{Gemini_Generated_Image_hdv2gwhdv2gwhdv2.jpg}
-\caption{Perubahan faktor gesekan Darcy $f$ ($-$) terhadap bilangan Reynolds $\text{Re}$ ($-$) berdasarkan persamaan Colebrook--White.}
-\label{fig:grafik_f}
+\includegraphics[width=\columnwidth]{figures/grafik_C_Qout.png}
+\caption{Perbandingan debit \textit{outlet} terhadap diameter lubang.}
+\label{fig:qout}
 \end{figure}
 
-Berdasarkan Tabel~\ref{tab:hasil_utama}, kenaikan debit masuk $Q_{\text{in}}$ sebesar $3\text{ kali}$ lipat (dari $2{,}0\text{ L/s}$ menjadi $6{,}0\text{ L/s}$) meningkatkan penurunan tekanan $\Delta P$ sekitar $8{,}13\text{ kali}$ lipat pada $K_L = 4{,}0$ (dari $0{,}4829\text{ kPa}$ menjadi $3{,}9257\text{ kPa}$). Secara fisis, tren kuadratik ini sesuai dengan Persamaan~(\ref{eq:deltap}) karena energi kinetik aliran meningkat sebanding dengan kuadrat kecepatan ($v^2 \propto Q_{\text{in}}^2$), meskipun sedikit teredam oleh penurunan faktor gesekan $f$ seiring naiknya $\text{Re}$.
+\subsection{Pengaruh Tekanan Suplai}
+Eksperimen numerik A dilakukan dengan mempertahankan diameter kebocoran \SI{3}{mm} dan diameter pipa \SI{50}{mm}, sedangkan tekanan suplai diubah dari 100 hingga \SI{250}{kPa}. Kekasaran skenario ditetapkan $\varepsilon=\SI{50}{\micro\metre}$.
 
-Kontribusi rugi minor akibat hambatan katup mendominasi rugi total ketika katup mulai dicekik. Pada $Q_{\text{in}} = 4{,}0\text{ L/s}$, porsi rugi minor terhadap rugi \textit{head} total meningkat dari $31{,}8\%$ saat $K_L = 1{,}5$ menjadi $55{,}5\%$ saat $K_L = 4{,}0$, dan mencapai $75{,}7\%$ saat $K_L = 10{,}0$. Sementara itu, pada rentang $\text{Re} \in [3{,}57 \times 10^4;\, 1{,}07 \times 10^5]$, nilai $f$ menurun secara asimtotik dari $0{,}02402$ menuju $0{,}02019$ seiring menipisnya sublapisan laminar di dekat dinding pipa.
+Debit kebocoran meningkat dari \SI{0,04367}{\litre\per\second} pada tekanan \SI{100}{kPa} menjadi \SI{0,06905}{\litre\per\second} pada \SI{250}{kPa} (Tabel~\ref{tab:ps}). Kenaikan tekanan meningkatkan beda tekanan yang mendorong aliran keluar melalui \textit{orifice}. Debit \textit{outlet} juga meningkat karena tekanan suplai yang lebih besar menaikkan debit sistem secara keseluruhan. Hasil ini menunjukkan bahwa ukuran kebocoran tidak dapat dianalisis terpisah dari kondisi tekanan operasi.
 
-\subsection{Kaitan dengan Instrumentasi Industri}
-Untuk memantau sistem ini secara nyata, diterapkan rantai pengukuran berikut:
-\begin{enumerate}
-    \item \textbf{Sensor Tekanan Diferensial (\textit{Differential Pressure Transmitter}):} Dipasang melintasi katup (titik $P_1$ dan $P_2$) dengan rentang kalibrasi $0\text{--}10\text{ kPa}$ dan keluaran standar arus analog $4\text{--}20\text{ mA}$ HART.
-    \item \textbf{Sensor Laju Aliran (\textit{Electromagnetic Flowmeter}):} Dipasang di bagian hulu dengan jarak lurus minimal $5D$ ($0{,}40\text{ m}$) dari gangguan aliran untuk mengukur $Q_{\text{in}}$ dengan akurasi $\pm 0{,}5\%$ dari pembacaan.
-    \item \textbf{Akuisisi Data:} Sinyal arus $4\text{--}20\text{ mA}$ dikonversi melalui modul \textit{analog input} $16\text{-bit}$ PLC/DAQ untuk menghitung koefisien hambatan katup aktual secara \textit{real-time}.
-\end{enumerate}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/grafik_A_Qleak.png}
+\caption{Pengaruh tekanan suplai terhadap debit kebocoran.}
+\label{fig:ps}
+\end{figure}
 
-\textbf{Analisis Resolusi, Bias, dan Batas Penerapan:} Pada laju aliran rendah ($Q_{\text{in}} = 2{,}0\text{ L/s}$, $K_L = 1{,}5$), tekanan diferensial bernilai kecil ($\Delta P = 0{,}4042\text{ kPa}$ atau hanya $4{,}04\%$ dari rentang penuh $10\text{ kPa}$). Jika \textit{transmitter} memiliki akurasi $\pm 0{,}1\%$ \textit{span} ($\pm 0{,}01\text{ kPa}$), ketidakpastian relatif pembacaan mencapai $\pm 2{,}47\%$, belum termasuk potensi *zero drift* akibat perubahan suhu lingkungan dan gelembung udara pada jalur impuls. Oleh karena itu, pemasangan posisi bukaan katup minimum perlu dibatasi agar sinyal $\Delta P$ tetap berada di atas ambang derau instrumen.
+\subsection{Pengaruh Diameter Pipa}
+Eksperimen numerik B dilakukan dengan mempertahankan diameter kebocoran \SI{3}{mm}, tekanan suplai \SI{200}{kPa}, dan kekasaran absolut skenario \SI{50}{\micro\metre}. Diameter pipa divariasikan dari 40 hingga \SI{70}{mm}.
 
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/grafik_B_Qout.png}
+\caption{Pengaruh diameter pipa terhadap debit \textit{outlet} dan debit kebocoran.}
+\label{fig:dpipa}
+\end{figure}
+
+Debit \textit{outlet} meningkat dari \SI{4,72901}{\litre\per\second} pada diameter pipa \SI{40}{mm} menjadi \SI{20,80837}{\litre\per\second} pada diameter \SI{70}{mm}. Debit kebocoran pada skenario ini relatif stabil, yaitu sekitar \SIrange{0,06159}{0,06189}{\litre\per\second}. Tekanan lokal meningkat sedikit dari \SI{98,74632}{kPa} menjadi \SI{99,70995}{kPa} (Tabel~\ref{tab:dpipa}). Perubahan tersebut merupakan respons model terhadap perubahan luas penampang dan kehilangan gesekan pada diameter pipa yang berbeda.
+
+\subsection{Sensitivitas Kekasaran Relatif}
+Karena material pipa belum ditentukan, analisis kekasaran dilakukan sebagai skenario sensitivitas. Tabel~\ref{tab:kekasaran} menampilkan hasil pada diameter kebocoran \SI{3}{mm}, diameter pipa \SI{50}{mm}, dan tekanan suplai \SI{200}{kPa}.
+
+Pada skenario $\varepsilon=\SI{0}{\micro\metre}$, debit \textit{outlet} sebesar \SI{10,15282}{\litre\per\second}. Ketika $\varepsilon$ dinaikkan menjadi \SI{5}{\micro\metre}, debit \textit{outlet} turun menjadi \SI{9,83673}{\litre\per\second}, dan pada $\varepsilon=\SI{50}{\micro\metre}$ turun menjadi \SI{8,55348}{\litre\per\second}. Hal ini sesuai dengan kecenderungan meningkatnya faktor gesekan ketika kekasaran relatif bertambah. Debit kebocoran berubah relatif kecil karena tekanan lokal pada skenario yang diuji tetap berada di sekitar \SIrange{99,3}{99,45}{kPa}. Nilai $\varepsilon$ tersebut hanya digunakan untuk mengukur sensitivitas model dan tidak dapat digunakan untuk menyimpulkan material pipa.
+
+\subsection{Sensitivitas Koefisien Debit}
+Nilai koefisien debit \textit{baseline} \num{0,62} dipertahankan untuk perbandingan utama. Untuk melihat dampak ketidakpastian koefisien, model \textit{enhanced} diuji pada beberapa nilai $C_d$ dengan diameter kebocoran \SI{5}{mm}.
+
+Debit kebocoran meningkat dari \SI{0,16504}{\litre\per\second} pada $C_d=\num{0,60}$ menjadi \SI{0,23290}{\litre\per\second} pada $C_d=\num{0,85}$ (Tabel~\ref{tab:cd}). Kenaikan ini menunjukkan bahwa hasil perhitungan debit kebocoran sensitif terhadap koefisien debit. Temuan \cite{yu2019} bahwa $C_d$ dapat berubah sesuai rasio diameter dan kondisi bukaan menjadi alasan untuk tidak menganggap \num{0,62} sebagai konstanta universal.
+
+\subsection{Verifikasi dan Pemeriksaan Konsistensi}
+Residual maksimum kontinuitas pada seluruh skenario yang diuji adalah \SI{8,132e-19}{\cubic\metre\per\second}. Residual maksimum neraca tekanan adalah \SI{2,029e-6}{Pa}. Nilai residual yang sangat kecil menunjukkan bahwa penyelesaian numerik memenuhi persamaan kontinuitas dan neraca tekanan dalam toleransi komputasi yang digunakan (Tabel~\ref{tab:residual}). Selain itu, debit kebocoran dihitung langsung dari persamaan \textit{orifice} pada setiap iterasi. Pemeriksaan ini merupakan verifikasi matematis dan numerik terhadap implementasi, bukan validasi eksperimental.
+
+\subsection{Kaitan dengan Instrumentasi}
+Pada sistem nyata, tekanan dapat dipantau menggunakan \textit{pressure transmitter} dan debit dapat diukur menggunakan \textit{flowmeter}. Pengukuran debit pada \textit{inlet} dan \textit{outlet} dapat digunakan untuk memperkirakan kehilangan aliran melalui selisih $\Qin-\Qout$, dengan syarat tidak terdapat cabang lain dan pengukuran dilakukan pada kondisi tunak serta tersinkron. Tekanan dapat diukur sebelum titik kebocoran, di sekitar titik kebocoran, dan setelah titik kebocoran untuk membandingkan distribusi tekanan dengan model.
+
+Selisih debit yang kecil perlu dibandingkan dengan ketidakpastian gabungan instrumen. Jika ketidakpastian \textit{flowmeter} sebanding atau lebih besar daripada debit kebocoran, selisih pengukuran \textit{inlet}--\textit{outlet} tidak cukup kuat untuk mengidentifikasi kebocoran kecil. Pengukuran debit kebocoran secara gravimetri dapat menjadi metode pembanding pada pengujian laboratorium. Penelitian \cite{yu2019}, misalnya, menggunakan \textit{flowmeter}, sensor tekanan, akuisisi data, dan penimbangan massa untuk mengukur debit kebocoran pada fasilitas eksperimen mereka.
+
+% --- TAMBAHAN BARU (untuk rubrik kriteria F): contoh batas deteksi
+Sebagai ilustrasi batas deteksi, misalkan \textit{pressure transmitter} \SIrange{0}{400}{kPa} dengan akurasi \SI{\pm0,25}{\percent} skala penuh ($\approx\SI{\pm1}{kPa}$). Pada kebocoran \SI{1}{mm}, $P_j$ hanya turun sekitar \SI{0,08}{kPa} (Tabel~\ref{tab:baseline}), jauh di bawah ketidakpastian sensor, sehingga tidak terdeteksi lewat tekanan. Untuk \textit{flowmeter} dengan akurasi \SI{\pm0,5}{\percent} dari pembacaan ($\approx\SI{\pm0,044}{\litre\per\second}$ pada \SI{8,78}{\litre\per\second}), kebocoran \SI{1}{mm} (\SI{0,0069}{\litre\per\second}) juga tidak terdeteksi, sedangkan kebocoran \SI{5}{mm} (\SI{0,17}{\litre\per\second}) sekitar empat kali ketidakpastian sehingga dapat dideteksi. Angka sensor ini bersifat ilustrasi, bukan spesifikasi produk tertentu.
+
+Rantai pengukuran yang disarankan terdiri atas besaran fisik, sensor/transduser, pengkondisian dan akuisisi sinyal, \textit{data logger}, serta analisis. Pemilihan rentang ukur, akurasi, resolusi, kalibrasi, dan material yang bersentuhan dengan fluida harus disesuaikan dengan tekanan dan karakteristik instalasi. Karena penelitian ini tidak melakukan eksperimen, spesifikasi instrumen belum ditetapkan dan tidak ada klaim kinerja sensor yang diuji.
+
+% =====================================================================
+\section{Diskusi dan Keterbatasan}
+\subsection{Makna Hasil Simulasi}
+Hasil \textit{baseline} dan \textit{enhanced} sama-sama menunjukkan bahwa kenaikan diameter kebocoran meningkatkan debit yang keluar melalui lubang dan menurunkan debit \textit{outlet} untuk konfigurasi yang diuji. Tekanan lokal juga menurun seiring bertambahnya diameter lubang. Namun, besarnya perubahan dipengaruhi oleh model gesekan dan parameter kebocoran. Perbedaan debit \textit{outlet} antara \textit{baseline} dan \textit{enhanced} memperlihatkan bahwa pemilihan faktor gesekan dapat memengaruhi prediksi sistem, sekalipun debit kebocoran pada skenario tertentu tampak hampir sama.
+
+\subsection{Keterbatasan dan Implikasi}
+\begin{itemize}
+\item Material pipa belum ditentukan sehingga nilai kekasaran absolut belum dapat dipilih berdasarkan spesifikasi material aktual.
+\item Koefisien debit diasumsikan tetap pada tiap skenario, sedangkan literatur menunjukkan bahwa geometri bukaan dan kondisi tekanan dapat memengaruhi $C_d$.
+\item Model menggunakan aliran \textit{steady-state} dan tidak menganalisis gelombang tekanan atau perubahan waktu setelah kebocoran terjadi.
+\item Model mengabaikan kehilangan minor, pompa, katup, sambungan, percabangan, dan deformasi dinding pipa.
+\item Belum ada validasi laboratorium atau lapangan; kesimpulan hanya berlaku sebagai prediksi model dalam rentang parameter yang disimulasikan.
+\end{itemize}
+
+\subsection{Arah Pengembangan}
+Pengembangan berikutnya dapat memasukkan geometri lubang yang tidak melingkar, hubungan tekanan--luas bukaan, kehilangan minor, model transien, dan jaringan bercabang. Jika fasilitas laboratorium tersedia, model dapat dibandingkan dengan pengukuran tekanan dan debit yang dikalibrasi. Pengujian transien dapat menjadi perluasan tersendiri karena gelombang tekanan dapat membawa informasi mengenai lokasi dan karakteristik kebocoran \cite{brunone2022}.
+
+% =====================================================================
 \section{Kesimpulan dan Saran}
 \subsection{Kesimpulan}
-\begin{enumerate}
-    \item Kenaikan debit masuk dari $2{,}0\text{ L/s}$ ke $6{,}0\text{ L/s}$ pada pipa horizontal $D = 80\text{ mm}$ meningkatkan penurunan tekanan $\Delta P$ secara non-linier ($\propto Q_{\text{in}}^2$) hingga lebih dari $8\text{ kali}$ lipat.
-    \item Peningkatan koefisien kerugian katup $K_L$ dari $1{,}5$ ke $10{,}0$ memperbesar kontribusi rugi minor dari $31{,}8\%$ menjadi $75{,}7\%$ terhadap total kehilangan energi pada $Q_{\text{in}} = 4{,}0\text{ L/s}$.
-    \item Penyelesaian iteratif Colebrook--White pada Python dan MATLAB menghasilkan konsistensi numerik dengan galat relatif $< 10^{-10}\%$ dibandingkan perhitungan analitik manual.
-    \item Pemilihan rentang ukur \textit{differential pressure transmitter} ($0\text{--}10\text{ kPa}$) harus mempertimbangkan rasio *turndown* pada debit rendah agar ketidakpastian relatif tidak membesar akibat batas akurasi dan *zero drift* sensor.
-\end{enumerate}
+\begin{itemize}
+\item Pada model \textit{baseline} dengan tekanan suplai \SI{200}{kPa}, diameter pipa \SI{50}{mm}, panjang total \SI{50}{m}, faktor gesekan \num{0,02}, dan koefisien debit \num{0,62}, peningkatan diameter kebocoran dari 0 menjadi \SI{5}{mm} meningkatkan debit kebocoran dari 0 menjadi sekitar \SI{0,17048}{\litre\per\second}.
+\item Pada konfigurasi \textit{baseline} tersebut, debit \textit{outlet} menurun dari sekitar \num{8,78102} menjadi \SI{8,69536}{\litre\per\second} dan tekanan lokal menurun dari \num{100,000} menjadi \SI{98,05860}{kPa} ketika diameter kebocoran meningkat hingga \SI{5}{mm}.
+\item Model \textit{enhanced} yang menghitung faktor gesekan tiap segmen menggunakan Colebrook--White menghasilkan prediksi debit \textit{outlet} yang berbeda dari \textit{baseline}. Pada skenario kekasaran \SI{50}{\micro\metre} dan diameter kebocoran \SI{5}{mm}, debit \textit{outlet} sebesar \SI{8,49876}{\litre\per\second}, debit kebocoran \SI{0,17049}{\litre\per\second}, dan tekanan lokal \SI{98,06911}{kPa}.
+\item Variasi tekanan suplai, diameter pipa, kekasaran absolut, dan koefisien debit menunjukkan bahwa respons kebocoran tidak hanya ditentukan oleh diameter lubang. Parameter hidraulik dan asumsi model turut memengaruhi hasil.
+\item Residual kontinuitas dan neraca tekanan yang sangat kecil menunjukkan konsistensi matematis dan numerik program. Hasil tersebut bukan validasi lapangan karena tidak tersedia data pengukuran independen.
+\end{itemize}
 
 \subsection{Saran}
-Pengembangan selanjutnya disarankan untuk memodelkan fenomena transien penutupan katup cepat (\textit{water hammer}) menggunakan metode karakteristik serta melakukan validasi eksperimental pada instalasi pipa laboratorium menggunakan \textit{differential pressure transmitter} dan \textit{flowmeter} terkalibrasi.
+\begin{itemize}
+\item Menentukan material dan spesifikasi pipa sebelum menetapkan kekasaran absolut untuk analisis yang lebih representatif.
+\item Memperoleh koefisien debit berdasarkan geometri bukaan atau hasil pengujian yang relevan, bukan menganggap satu nilai berlaku universal.
+\item Menambahkan kehilangan minor, karakteristik pompa dan katup, serta kondisi jaringan yang lebih kompleks jika ruang lingkup tugas memungkinkan.
+\item Melakukan eksperimen laboratorium menggunakan \textit{pressure transmitter} dan \textit{flowmeter} yang terkalibrasi untuk memvalidasi prediksi model.
+\item Mengembangkan model transien apabila penelitian diarahkan pada identifikasi lokasi kebocoran berdasarkan gelombang tekanan.
+\end{itemize}
 
-\begin{thebibliography}{00}
-\bibitem{cengel2018} Y. A. \c{C}engel and J. M. Cimbala, \textit{Fluid Mechanics: Fundamentals and Applications}, 4th ed. New York, NY, USA: McGraw-Hill Education, 2018.
-\bibitem{white2016} F. M. White, \textit{Fluid Mechanics}, 8th ed. New York, NY, USA: McGraw-Hill Education, 2016.
-\bibitem{munson2013} B. R. Munson, T. H. Okiishi, W. W. Huebsch, and A. P. Rothmayer, \textit{Fundamentals of Fluid Mechanics}, 7th ed. Hoboken, NJ, USA: Wiley, 2013.
-\bibitem{brki2011} D. Brki\'{c}, ``Review of explicit approximations to the Colebrook relation for flow friction,'' \textit{Journal of Petroleum Science and Engineering}, vol. 77, no. 1, pp. 34--48, Apr. 2011, doi: 10.1016/j.petrol.2011.02.006.
-\bibitem{valve2021} M. R. H. Nobakht, S. M. Hosseini, and A. R. Riasi, ``Experimental and numerical investigation of pressure drop and flow coefficient in globe control valves,'' \textit{Flow Measurement and Instrumentation}, vol. 79, p. 101912, Jun. 2021, doi: 10.1016/j.flowmeasinst.2021.101912.
+% =====================================================================
+% TABEL (ditempatkan di akhir agar tata letak dua kolom rapi; LaTeX akan
+% menaruhnya di dekat rujukan teksnya)
+% =====================================================================
+\begin{table*}[t]
+\centering\small
+\caption{Rancangan eksperimen numerik}
+\label{tab:rancangan}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Eksperimen} & \textbf{Variasi} & \textbf{Parameter tetap} & \textbf{Keluaran}\\
+\midrule
+A -- tekanan suplai & 100; 150; 200; \SI{250}{kPa} & $d=\SI{3}{mm}$; $D=\SI{50}{mm}$; $\varepsilon=\SI{50}{\micro\metre}$ & $\Qleak;\Qout;P_j$\\
+B -- diameter pipa & 40; 50; 60; \SI{70}{mm} & $d=\SI{3}{mm}$; $P_s=\SI{200}{kPa}$; $\varepsilon=\SI{50}{\micro\metre}$ & $\Qleak;\Qout;P_j$\\
+C -- diameter kebocoran & 0; 1; 2; 3; 4; \SI{5}{mm} & $D=\SI{50}{mm}$; $P_s=\SI{200}{kPa}$ & $\Qleak;\Qout;P_j$\\
+D -- kekasaran & 0; 5; \SI{50}{\micro\metre} & $d=\SI{3}{mm}$; $D=\SI{50}{mm}$; $P_s=\SI{200}{kPa}$ & $f_1;f_2;\Qout;P_j$\\
+E -- koefisien debit & \num{0,60}; \num{0,62}; \num{0,67}; \num{0,75}; \num{0,85} & $d=\SI{5}{mm}$; $D=\SI{50}{mm}$; $P_s=\SI{200}{kPa}$; $\varepsilon=\SI{50}{\micro\metre}$ & $\Qleak;\Qout;P_j$\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Hasil simulasi \textit{baseline} pada $P_s=\SI{200}{kPa}$ dan $f=\num{0,02}$}
+\label{tab:baseline}
+\begin{tabular}{@{}ccccrr@{}}
+\toprule
+$d$ (mm) & $\Qin$ & $\Qout$ & $\Qleak$ & $P_j$ (kPa) & Re\\
+ & (L/s) & (L/s) & (L/s) & & \\
+\midrule
+0 & 8,7810 & 8,7810 & 0,0000 & 100,000 & 223607\\
+1 & 8,7845 & 8,7776 & 0,0069 & 99,922 & 223519\\
+2 & 8,7948 & 8,7673 & 0,0275 & 99,687 & 223256\\
+3 & 8,8118 & 8,7501 & 0,0618 & 99,297 & 222819\\
+4 & 8,8356 & 8,7261 & 0,1095 & 98,753 & 222208\\
+5 & 8,8658 & 8,6954 & 0,1705 & 98,059 & 221426\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table*}[t]
+\centering\small
+\caption{Perbandingan \textit{baseline} dan \textit{enhanced}; debit dalam L/s dan tekanan dalam kPa}
+\label{tab:banding}
+\begin{tabular}{@{}cllllll@{}}
+\toprule
+$d$ (mm) & $\Qleak$ base & $\Qleak$ enh. & $\Qout$ base & $\Qout$ enh. & $P_j$ base & $P_j$ enh.\\
+\midrule
+0 & 0,00000 & 0,00000 & 8,78102 & 8,58441 & 100,0000 & 100,0000\\
+1 & 0,00688 & 0,00688 & 8,77758 & 8,58097 & 99,9216 & 99,9220\\
+2 & 0,02750 & 0,02750 & 8,76726 & 8,57065 & 99,6868 & 99,6885\\
+3 & 0,06176 & 0,06176 & 8,75008 & 8,55348 & 99,2967 & 99,3005\\
+4 & 0,10949 & 0,10950 & 8,72610 & 8,52950 & 98,7531 & 98,7599\\
+5 & 0,17048 & 0,17049 & 8,69536 & 8,49876 & 98,0586 & 98,0691\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table}[t]
+\centering\small
+\caption{Pengaruh tekanan suplai pada $d=\SI{3}{mm}$}
+\label{tab:ps}
+\begin{tabular}{@{}rccc@{}}
+\toprule
+$P_s$ (kPa) & $\Qleak$ (L/s) & $\Qout$ (L/s) & $P_j$ (kPa)\\
+\midrule
+100 & 0,04367 & 5,97968 & 49,6493\\
+150 & 0,05349 & 7,37529 & 74,4748\\
+200 & 0,06176 & 8,55348 & 99,3005\\
+250 & 0,06905 & 9,59234 & 124,1262\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\caption{Pengaruh diameter pipa pada $d=\SI{3}{mm}$}
+\label{tab:dpipa}
+\begin{tabular}{@{}rccc@{}}
+\toprule
+$D$ pipa (mm) & $\Qleak$ (L/s) & $\Qout$ (L/s) & $P_j$ (kPa)\\
+\midrule
+40 & 0,06159 & 4,72901 & 98,7463\\
+50 & 0,06176 & 8,55348 & 99,3005\\
+60 & 0,06184 & 13,85466 & 99,5659\\
+70 & 0,06189 & 20,80837 & 99,7099\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\caption{Sensitivitas kekasaran absolut pada $d=\SI{3}{mm}$}
+\label{tab:kekasaran}
+\begin{tabular}{@{}rccccc@{}}
+\toprule
+$\varepsilon$ ($\mu$m) & $f_1$ & $f_2$ & $\Qout$ & $\Qleak$ & $P_j$\\
+ & & & (L/s) & (L/s) & (kPa)\\
+\midrule
+0 & 0,01486 & 0,01488 & 10,15282 & 0,06181 & 99,4512\\
+5 & 0,01583 & 0,01585 & 9,83673 & 0,06180 & 99,4209\\
+50 & 0,02092 & 0,02093 & 8,55348 & 0,06176 & 99,3005\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\caption{Sensitivitas koefisien debit pada $d=\SI{5}{mm}$}
+\label{tab:cd}
+\begin{tabular}{@{}cccc@{}}
+\toprule
+$C_d$ & $\Qleak$ (L/s) & $\Qout$ (L/s) & $P_j$ (kPa)\\
+\midrule
+0,60 & 0,16504 & 8,50151 & 98,1308\\
+0,62 & 0,17049 & 8,49876 & 98,0691\\
+0,67 & 0,18410 & 8,49189 & 97,9150\\
+0,75 & 0,20582 & 8,48091 & 97,6691\\
+0,85 & 0,23289 & 8,46720 & 97,3625\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\caption{Ringkasan residual verifikasi numerik}
+\label{tab:residual}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Pemeriksaan} & \textbf{Residual maks.} & \textbf{Satuan}\\
+\midrule
+Kontinuitas & $8{,}132\times10^{-19}$ & m$^3$/s\\
+Neraca tekanan & $2{,}029\times10^{-6}$ & Pa\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =====================================================================
+\begin{thebibliography}{9}\small
+\bibitem{yu2019} T. Yu, X. Zhang, I. E. Lima Neto, T. Zhang, Y. Shao, and M. Ye, ``Impact of orifice-to-pipe diameter ratio on leakage flow: An experimental study,'' \textit{Water}, vol. 11, no. 10, p. 2189, 2019. doi:10.3390/w11102189
+\bibitem{haktanir2004} T. Haktan{\i}r and M. Ard{\i}\c{c}l{\i}o\u{g}lu, ``Numerical modeling of Darcy--Weisbach friction factor and branching pipes problem,'' \textit{Advances in Engineering Software}, vol. 35, no. 12, pp. 773--779, 2004. doi:10.1016/j.advengsoft.2004.07.005
+\bibitem{hafsi2021} Z. Hafsi, ``Accurate explicit analytical solution for Colebrook-White equation,'' \textit{Mechanics Research Communications}, vol. 111, p. 103646, 2021. doi:10.1016/j.mechrescom.2020.103646
+\bibitem{puust2010} R. Puust, Z. Kapelan, D. A. Savi\'{c}, and T. Koppel, ``A review of methods for leakage management in pipe networks,'' \textit{Urban Water Journal}, vol. 7, no. 1, pp. 25--45, 2010. doi:10.1080/15730621003610878
+\bibitem{vanzyl2017} J. E. van Zyl, A. O. Lambert, and R. Collins, ``Realistic modeling of leakage and intrusion flows through leak openings in pipes,'' \textit{Journal of Hydraulic Engineering}, vol. 143, no. 9, 04017030, 2017. doi:10.1061/(ASCE)HY.1943-7900.0001346
+\bibitem{brunone2022} B. Brunone, F. Maietta, C. Capponi, A. Keramat, and S. Meniconi, ``A review of physical experiments for leak detection in water pipes through transient tests for addressing future research,'' \textit{Journal of Hydraulic Research}, vol. 60, no. 6, pp. 894--906, 2022. doi:10.1080/00221686.2022.2067086
+\bibitem{cengel2018} Y. A. \c{C}engel and J. M. Cimbala, \textit{Fluid Mechanics: Fundamentals and Applications}, 4th ed. McGraw-Hill Education, 2018.
+\bibitem{fox2015} R. W. Fox, A. T. McDonald, P. J. Pritchard, and J. W. Mitchell, \textit{Fox and McDonald's Introduction to Fluid Mechanics}, 9th ed. Wiley, 2015.
+\bibitem{white2016} F. M. White, \textit{Fluid Mechanics}, 8th ed. McGraw-Hill Education, 2016.
 \end{thebibliography}
-
-\end{document}\documentclass{article}
-\usepackage{graphicx} % Required for inserting images
-
-\title{mekflu}
-\author{raisya alifya}
-\date{December 2026}
-
-\begin{document}
-
-\maketitle
-
-\section{Introduction}
 
 \end{document}

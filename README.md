@@ -6,7 +6,7 @@ Tekanan dan Perubahan Debit Aliran pada Sistem Perpipaan Menggunakan Persamaan
 Bernoulli dan Simulasi Python*.
 
 **Penulis:** Sahara (2042261005), Renalia Sahda Susanto (2042261020),
-Pancer Kirana Condro Wilah (NRP: isi lengkap)
+Pancer Kirana Condro Wilah (2042261124)
 
 ## Deskripsi singkat
 

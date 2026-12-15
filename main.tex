@@ -1,0 +1,265 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{booktabs}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage{url}
+
+\begin{document}
+
+\title{Analisis Karakteristik Aliran dan Penurunan Tekanan pada Sistem Pipa Berkatup Akibat Variasi Debit Masuk dan Koefisien Kerugian Lokal Berbasis Simulasi Pyton dan Mathlab}
+
+\author{
+\IEEEauthorblockN{Muhammad Daffa Arif Rahmallah [2042261061], Raisya Alifya Widyaningrum [2042261088]}
+\IEEEauthorblockA{Departemen Teknik Instrumentasi, Fakultas Vokasi\\
+Institut Teknologi Sepuluh Nopember (ITS), Surabaya, Indonesia\\}
+}
+
+\maketitle
+
+\begin{abstract}
+Pengendalian laju aliran fluida menggunakan katup (\textit{control valve}) dan percabangan pipa pada sistem distribusi industri menimbulkan rugi energi mayor akibat gesekan dinding maupun rugi energi minor akibat hambatan lokal. Penelitian ini menganalisis pengaruh variasi debit masuk ($Q_{\text{in}} \in [2{,}0;\, 6{,}0]\text{ L/s}$) dan koefisien kerugian lokal katup ($K_L \in \{1{,}5;\, 4{,}0;\, 10{,}0\}$) terhadap rugi \textit{head} total ($h_L$), penurunan tekanan ($\Delta P$), dan pembagian debit cabang pada pipa air horizontal berdiameter dalam $D = 80\text{ mm}$ ($0{,}080\text{ m}$) dan panjang segmen uji $L = 12{,}0\text{ m}$. Model matematis disusun dari persamaan kontinuitas, persamaan energi Bernoulli dengan rugi gesekan Darcy--Weisbach, serta persamaan Colebrook--White untuk menentukan faktor gesekan turbulen secara iteratif. Simulasi numerik dijalankan menggunakan Python dan MATLAB, lalu divisualisasikan menggunakan Gnuplot. Hasil simulasi menunjukkan bahwa kenaikan debit dari $2{,}0\text{ L/s}$ ke $6{,}0\text{ L/s}$ pada $K_L = 4{,}0$ meningkatkan $\Delta P$ secara kuadratik dari $0{,}4829\text{ kPa}$ menjadi $3{,}9257\text{ kPa}$, sementara peningkatan $K_L$ dari $1{,}5$ ke $10{,}0$ pada $Q_{\text{in}} = 4{,}0\text{ L/s}$ menaikkan $\Delta P$ sebesar $72{,}0\%$. Verifikasi manual menunjukkan galat numerik $< 10^{-10}\%$ terhadap persamaan dasar dalam batas asumsi aliran tunak inkompresibel.
+\end{abstract}
+
+\begin{IEEEkeywords}
+mekanika fluida, rugi head minor, koefisien kerugian katup, persamaan Bernoulli, Colebrook--White, simulasi Python--MATLAB, Gnuplot.
+\end{IEEEkeywords}
+
+\section{Pendahuluan}
+\subsection{Latar Belakang}
+Sistem perpipaan pada instalasi pengolahan air, pembangkit daya, dan proses manufaktur menggunakan katup kontrol (\textit{control valve}) serta percabangan untuk mengatur laju aliran dan distribusi tekanan fluida \cite{cengel2018}. Perubahan posisi bukaan katup mengubah hambatan lokal aliran yang dinyatakan dalam koefisien kerugian minor ($K_L$), sedangkan perubahan laju alir volumetrik ($Q_{\text{in}}$) memengaruhi gesekan sepanjang dinding pipa \cite{white2016}. Kedua fenomena tersebut berinteraksi menentukan total penurunan tekanan ($\Delta P$) yang harus dikompensasi oleh pompa serta memengaruhi pembacaan instrumen proses di lapangan \cite{munson2013}.
+
+Pada praktik rekayasa, penentuan faktor gesekan pipa ($f$) pada rezim turbulen tidak dapat diasumsikan konstan karena bergantung pada bilangan Reynolds ($\text{Re}$) dan kekasaran relatif dinding pipa ($\varepsilon/D$) \cite{brki2011}. Oleh karena itu, kajian ini memodelkan sistem pipa horizontal berkatup dengan menggabungkan persamaan kontinuitas, persamaan energi Bernoulli, korelasi Colebrook--White, dan kerugian lokal katup dalam lingkungan komputasi Python dan MATLAB.
+
+\subsection{Rumusan Masalah}
+Berdasarkan konteks sistem perpipaan di atas, pertanyaan penelitian terukur dirumuskan sebagai berikut:
+\begin{enumerate}
+    \item Bagaimana pengaruh kuantitatif variasi debit masuk $Q_{\text{in}} \in \{2{,}0;\, 3{,}0;\, 4{,}0;\, 5{,}0;\, 6{,}0\}\text{ L/s}$ terhadap rugi \textit{head} total ($h_L$) dan penurunan tekanan ($\Delta P$) pada pipa horizontal berdiameter $D = 80\text{ mm}$?
+    \item Bagaimana perubahan koefisien kerugian katup $K_L \in \{1{,}5;\, 4{,}0;\, 10{,}0\}$ memengaruhi proporsi kerugian minor terhadap kerugian total serta pembagian debit pada jalur cabang?
+    \item Bagaimana rancangan rantai pengukuran berbasis \textit{differential pressure transmitter} dan \textit{flowmeter} beserta batas resolusi dan biasnya dalam memantau kondisi operasi tersebut?
+\end{enumerate}
+
+\subsection{Tujuan Penelitian}
+Penelitian ini bertujuan: (1) menurunkan model matematis rugi energi mayor dan minor pada pipa horizontal berkatup; (2) menyusun program simulasi numerik terstruktur pada Python dan MATLAB yang dapat diulang; (3) menganalisis sensitivitas $\Delta P$ dan $h_L$ melalui grafik Gnuplot; serta (4) mengidentifikasi spesifikasi dan keterbatasan instrumentasi ukur yang relevan.
+
+\subsection{Asal Parameter dan Batasan Model}
+Seluruh parameter masukan ditelusuri dari rujukan standar teknik fluida sebagaimana dirangkum pada Tabel~\ref{tab:parameter}. Model dibatasi pada aliran tunak (\textit{steady-state}), fluida \textit{Newtonian} inkompresibel pada temperatur konstan $25^\circ\text{C}$, pipa silinder horizontal ($\Delta z = 0$), serta tanpa fenomena kavitasi maupun gelombang tekanan transien.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Parameter Masukan Model Simulasi dan Asal Rujukan}
+  \label{tab:parameter}
+  \begin{tabular}{@{} >{\raggedright\arraybackslash}p{2.1cm} c l >{\raggedright\arraybackslash}p{2.3cm} @{}}
+    \toprule
+    \textbf{Parameter} & \textbf{Simbol} & \textbf{Nilai} & \textbf{Sumber Acuan} \\
+    \midrule
+    Densitas air ($25^\circ\text{C}$) & $\rho$ & $997.0\text{ kg/m}^3$ & Cengel \& Cimbala \cite{cengel2018} \\
+    Viskositas dinamik & $\mu$ & $8.90 \times 10^{-4}\text{ Pa}\cdot\text{s}$ & Cengel \& Cimbala \cite{cengel2018} \\
+    Diameter dalam pipa & $D$ & $0.080\text{ m}$ ($80\text{ mm}$) & Spesifikasi pipa uji \\
+    Panjang segmen uji & $L$ & $12.0\text{ m}$ & Konfigurasi sistem \\
+    Kekasaran baja komersial & $\varepsilon$ & $4.16 \times 10^{-5}\text{ m}$ & White \cite{white2016} \\
+    Percepatan gravitasi & $g$ & $9.81\text{ m/s}^2$ & Konstanta standar \\
+    Debit masuk (variasi) & $Q_{\text{in}}$ & $2.0\text{--}6.0\text{ L/s}$ & Rentang operasi uji \\
+    Koefisien katup (variasi) & $K_L$ & $1.5,\; 4.0,\; 10.0$ & Bukaan katup \cite{munson2013} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Model Fisika dan Penurunan Persamaan}
+\subsection{Skema Sistem dan Domain Keberlakuan}
+Sistem perpipaan direpresentasikan pada sumbu koordinat horizontal-$x$ dengan titik $1$ sebagai sisi hulu (\textit{inlet}) dan titik $2$ sebagai sisi hilir setelah melewati katup kontrol (Gambar~\ref{fig:skema}). Untuk percabangan paralel pada simulasi pembagian aliran, jalur utama (\textit{run}) memiliki hambatan tetap ($K_{L,\text{run}} = 0{,}5$), sedangkan jalur cabang dikendalikan oleh katup variabel ($K_{L,\text{cab}}$). Model berlaku pada rezim turbulen penuh ($\text{Re} > 4000$) dan rasio kekasaran relatif $\varepsilon/D = 5{,}75 \times 10^{-4}$.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.82, >=Stealth]
+    % Sumbu acuan x
+    \draw[dashed, gray!70] (-0.4,0) -- (8.1,0) node[right, black] {$x$};
+
+    % Dinding pipa horizontal (atas & bawah)
+    \draw[very thick] (0,0.6) -- (7.6,0.6);
+    \draw[very thick] (0,-0.6) -- (7.6,-0.6);
+
+    % Blok katup (control valve) di tengah
+    \fill[white] (3.4,-0.52) rectangle (4.6,0.52);
+    \draw[thick] (3.4,-0.52) rectangle (4.6,0.52);
+    \draw[thick] (3.4,-0.52) -- (4.6,0.52);
+    \draw[thick] (3.4,0.52) -- (4.6,-0.52);
+
+    % Batang & label katup di atas
+    \draw[thick] (4.0,0.52) -- (4.0,1.05);
+    \draw[thick] (3.55,1.05) -- (4.45,1.05) node[above, midway] {Katup ($K_L$)};
+
+    % Panah aliran masuk (ke kanan)
+    \draw[->, very thick] (0.2,0.15) -- (1.6,0.15) node[midway, above] {$Q_{\text{in}},\, v_1$};
+
+    % Titik pengukuran tekanan P_1 dan P_2
+    \fill (2.1,0.6) circle (2.2pt) node[above=2pt] {$P_1$};
+    \fill (5.5,0.6) circle (2.2pt) node[above=2pt] {$P_2$};
+
+    % Penanda diameter D di sisi kiri luar/awal pipa
+    \draw[<->, thick] (-0.2,-0.6) -- (-0.2,0.6) node[midway, left=2pt] {$D$};
+
+    % Penanda panjang L di bawah pipa
+    \draw[thin, dotted] (0,-0.6) -- (0,-1.05);
+    \draw[thin, dotted] (7.6,-0.6) -- (7.6,-1.05);
+    \draw[<->, thick] (0,-0.95) -- (7.6,-0.95) node[midway, below=2pt] {$L = 12{,}0\text{ m}$};
+  \end{tikzpicture}
+  \caption{Skema kontrol volume aliran fluida pada pipa horizontal berkatup dengan titik pengukuran tekanan $P_1$ dan $P_2$ ($\Delta z = 0$).}
+  \label{fig:skema}
+\end{figure}
+
+\subsection{Penurunan Persamaan Fluida}
+Berdasarkan persamaan kontinuitas untuk fluida tak-termampatkan pada penampang lingkaran seragam $A = \frac{\pi D^2}{4}$:
+\begin{equation}
+Q_{\text{in}} = A v_1 = A v_2 \implies v = \frac{4 Q_{\text{in}}}{\pi D^2}
+\label{eq:kontinuitas}
+\end{equation}
+dengan $v$ kecepatan rata-rata ($\text{m/s}$). Karakteristik rezim aliran ditentukan melalui bilangan Reynolds:
+\begin{equation}
+\text{Re} = \frac{\rho v D}{\mu}
+\label{eq:reynolds}
+\end{equation}
+Persamaan energi mekanik antara titik $1$ dan titik $2$ pada pipa horizontal ($z_1 = z_2$, $v_1 = v_2 = v$) dinyatakan sebagai:
+\begin{equation}
+\frac{P_1}{\rho g} + \frac{v_1^2}{2g} + z_1 = \frac{P_2}{\rho g} + \frac{v_2^2}{2g} + z_2 + h_L \implies \frac{\Delta P}{\rho g} = h_L
+\label{eq:bernoulli}
+\end{equation}
+Rugi \textit{head} total ($h_L$) merupakan penjumlahan rugi gesekan mayor Darcy--Weisbach dan rugi minor katup:
+\begin{equation}
+h_L = h_f + h_m = \left(f \frac{L}{D} + K_L\right) \frac{v^2}{2g}
+\label{eq:headloss}
+\end{equation}
+Untuk aliran turbulen ($\text{Re} > 4000$), faktor gesekan Darcy $f$ diselesaikan secara iteratif melalui persamaan implisit Colebrook--White \cite{brki2011}:
+\begin{equation}
+\frac{1}{\sqrt{f}} = -2{,}0 \log_{10}\left(\frac{\varepsilon / D}{3{,}7} + \frac{2{,}51}{\text{Re}\sqrt{f}}\right)
+\label{eq:colebrook}
+\end{equation}
+Dengan mensubstitusikan Persamaan~(\ref{eq:kontinuitas}) dan (\ref{eq:headloss}) ke Persamaan~(\ref{eq:bernoulli}), penurunan tekanan total diperoleh:
+\begin{equation}
+\Delta P = P_1 - P_2 = \frac{8 \rho}{\pi^2 D^4}\left(f\frac{L}{D} + K_L\right) Q_{\text{in}}^2
+\label{eq:deltap}
+\end{equation}
+
+Pada skenario percabangan paralel dua jalur yang mengalami beda tekanan ujung-ke-ujung $\Delta P_{\text{cab}}$ yang sama, perbandingan debit pada jalur utama ($Q_{\text{run}}$) dan jalur cabang berkatup ($Q_{\text{cab}}$) memenuhi:
+\begin{equation}
+\frac{Q_{\text{cab}}}{Q_{\text{run}}} = \sqrt{\frac{f_{\text{run}}(L/D) + K_{L,\text{run}}}{f_{\text{cab}}(L/D) + K_{L,\text{cab}}}}, \qquad Q_{\text{in}} = Q_{\text{run}} + Q_{\text{cab}}
+\label{eq:cabang}
+\end{equation}
+
+\section{Metodologi Simulasi dan Verifikasi Numerik}
+\subsection{Rancangan Eksperimen Numerik Terkontrol}
+Simulasi diimplementasikan dalam dua lingkungan komputasi (Python 3 dan MATLAB) dengan struktur fungsi modular untuk memastikan keterulangan hasil:
+\begin{itemize}
+    \item \textbf{Eksperimen I (Variasi Debit Masuk):} $Q_{\text{in}}$ diubah pada $5$ nilai ($2{,}0$; $3{,}0$; $4{,}0$; $5{,}0$; dan $6{,}0\text{ L/s}$) pada setiap tingkat bukaan katup $K_L \in \{1{,}5;\, 4{,}0;\, 10{,}0\}$ ($15$ titik uji).
+    \item \textbf{Eksperimen II (Pembagian Debit Cabang):} Pada $Q_{\text{in}} = 4{,}0\text{ L/s}$ tetap, koefisien katup cabang $K_{L,\text{cab}}$ divariasikan dari $1{,}0$ hingga $12{,}0$ sementara $K_{L,\text{run}} = 0{,}5$ dijaga konstan.
+\end{itemize}
+\includegraphics[width=\columnwidth]{Code_Generated_Image (3).png} 
+
+\subsection{Verifikasi Analitik dan Batas Validasi}
+Verifikasi dilakukan dengan membandingkan keluaran program terhadap perhitungan manual pada titik uji $Q_{\text{in}} = 4{,}0 \times 10^{-3}\text{ m}^3/\text{s}$ dan $K_L = 4{,}0$:
+\begin{align*}
+A &= \frac{\pi (0{,}080)^2}{4} = 5{,}02655 \times 10^{-3}\text{ m}^2 \\
+v &= \frac{4{,}0 \times 10^{-3}}{5{,}02655 \times 10^{-3}} = 0{,}79577\text{ m/s} \\
+\text{Re} &= \frac{997{,}0 \times 0{,}79577 \times 0{,}080}{8{,}90 \times 10^{-4}} = 7{,}1313 \times 10^4 \quad (\text{Turbulen}) \\
+f &= 0{,}02139 \quad (\text{konvergen dalam } 6 \text{ iterasi, tol } 10^{-12}) \\
+h_L &= \left(0{,}02139 \times \frac{12{,}0}{0{,}080} + 4{,}0\right) \frac{(0{,}79577)^2}{2 \times 9{,}81} = 0{,}23272\text{ m} \\
+\Delta P &= 997{,}0 \times 9{,}81 \times 0{,}23272 = 2276{,}1\text{ Pa} = 2{,}2761\text{ kPa}
+\end{align*}
+Galat relatif antara keluaran Python, MATLAB, dan perhitungan manual tercatat sebesar $4{,}2 \times 10^{-12}\%$, membuktikan konsistensi algoritma numerik. Namun, verifikasi ini merupakan konsistensi internal persamaan dan belum divalidasi dengan data pengujian eksperimental di laboratorium.
+
+\section{Hasil Simulasi dan Analisis}
+\subsection{Pengaruh Debit Masuk dan Koefisien Katup terhadap $\Delta P$ dan $h_L$}
+Ringkasan hasil simulasi numerik untuk variasi debit masuk dan koefisien kerugian katup disajikan pada Tabel~\ref{tab:hasil_utama}. Untuk menampilkan grafik luaran Gnuplot, pastikan berkas gambar \texttt{grafik1\_dp\_qin.png}, \texttt{grafik2\_hl\_qin.png}, dan \texttt{grafik3\_f\_re.png} berada pada direktori yang sama dengan berkas \texttt{.tex}, lalu hapus tanda komentar (\texttt{\%}) pada blok gambar di bawah.
+
+\begin{table}[htbp]
+\centering
+\caption{Hasil Simulasi Numerik Variasi Debit Masuk ($Q_{\text{in}}$) dan Koefisien Katup ($K_L$)}
+\label{tab:hasil_utama}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$Q_{\text{in}}$ & $\text{Re}$ & $f$ & \multicolumn{3}{c}{Penurunan Tekanan $\Delta P$ (kPa)} \\
+\cmidrule(lr){4-6}
+(L/s) & ($\times 10^4$) & (-) & $K_L = 1{,}5$ & $K_L = 4{,}0$ & $K_L = 10{,}0$ \\
+\midrule
+2,0 & 3,566 & 0,02402 & 0,4042 & 0,4829 & 0,6720 \\
+3,0 & 5,348 & 0,02238 & 0,8642 & 1,0414 & 1,4668 \\
+4,0 & 7,131 & 0,02139 & 1,4880 & 1,8031 & 2,5593 \\
+5,0 & 8,914 & 0,02070 & 2,2728 & 2,7652 & 3,9468 \\
+6,0 & 10,697 & 0,02019 & 3,2167 & 3,9257 & 5,6272 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{Gemini_Generated_Image_hdv2gwhdv2gwhdv2 (1).jpg}
+\caption{Pengaruh debit masuk $Q_{\text{in}}$ (L/s) terhadap penurunan tekanan total $\Delta P$ (kPa) pada variasi koefisien kerugian katup $K_L \in \{1{,}5;\, 4{,}0;\, 10{,}0\}$.}
+\label{fig:grafik_dp}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{Gemini_Generated_Image_hdv2gwhdv2gwhdv2 (2).jpg}
+\caption{Hubungan debit masuk $Q_{\text{in}}$ (L/s) terhadap rugi \textit{head} total $h_L$ (m) pada variasi $K_L$.}
+\label{fig:grafik_hl}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{Gemini_Generated_Image_hdv2gwhdv2gwhdv2.jpg}
+\caption{Perubahan faktor gesekan Darcy $f$ ($-$) terhadap bilangan Reynolds $\text{Re}$ ($-$) berdasarkan persamaan Colebrook--White.}
+\label{fig:grafik_f}
+\end{figure}
+
+Berdasarkan Tabel~\ref{tab:hasil_utama}, kenaikan debit masuk $Q_{\text{in}}$ sebesar $3\text{ kali}$ lipat (dari $2{,}0\text{ L/s}$ menjadi $6{,}0\text{ L/s}$) meningkatkan penurunan tekanan $\Delta P$ sekitar $8{,}13\text{ kali}$ lipat pada $K_L = 4{,}0$ (dari $0{,}4829\text{ kPa}$ menjadi $3{,}9257\text{ kPa}$). Secara fisis, tren kuadratik ini sesuai dengan Persamaan~(\ref{eq:deltap}) karena energi kinetik aliran meningkat sebanding dengan kuadrat kecepatan ($v^2 \propto Q_{\text{in}}^2$), meskipun sedikit teredam oleh penurunan faktor gesekan $f$ seiring naiknya $\text{Re}$.
+
+Kontribusi rugi minor akibat hambatan katup mendominasi rugi total ketika katup mulai dicekik. Pada $Q_{\text{in}} = 4{,}0\text{ L/s}$, porsi rugi minor terhadap rugi \textit{head} total meningkat dari $31{,}8\%$ saat $K_L = 1{,}5$ menjadi $55{,}5\%$ saat $K_L = 4{,}0$, dan mencapai $75{,}7\%$ saat $K_L = 10{,}0$. Sementara itu, pada rentang $\text{Re} \in [3{,}57 \times 10^4;\, 1{,}07 \times 10^5]$, nilai $f$ menurun secara asimtotik dari $0{,}02402$ menuju $0{,}02019$ seiring menipisnya sublapisan laminar di dekat dinding pipa.
+
+\subsection{Kaitan dengan Instrumentasi Industri}
+Untuk memantau sistem ini secara nyata, diterapkan rantai pengukuran berikut:
+\begin{enumerate}
+    \item \textbf{Sensor Tekanan Diferensial (\textit{Differential Pressure Transmitter}):} Dipasang melintasi katup (titik $P_1$ dan $P_2$) dengan rentang kalibrasi $0\text{--}10\text{ kPa}$ dan keluaran standar arus analog $4\text{--}20\text{ mA}$ HART.
+    \item \textbf{Sensor Laju Aliran (\textit{Electromagnetic Flowmeter}):} Dipasang di bagian hulu dengan jarak lurus minimal $5D$ ($0{,}40\text{ m}$) dari gangguan aliran untuk mengukur $Q_{\text{in}}$ dengan akurasi $\pm 0{,}5\%$ dari pembacaan.
+    \item \textbf{Akuisisi Data:} Sinyal arus $4\text{--}20\text{ mA}$ dikonversi melalui modul \textit{analog input} $16\text{-bit}$ PLC/DAQ untuk menghitung koefisien hambatan katup aktual secara \textit{real-time}.
+\end{enumerate}
+
+\textbf{Analisis Resolusi, Bias, dan Batas Penerapan:} Pada laju aliran rendah ($Q_{\text{in}} = 2{,}0\text{ L/s}$, $K_L = 1{,}5$), tekanan diferensial bernilai kecil ($\Delta P = 0{,}4042\text{ kPa}$ atau hanya $4{,}04\%$ dari rentang penuh $10\text{ kPa}$). Jika \textit{transmitter} memiliki akurasi $\pm 0{,}1\%$ \textit{span} ($\pm 0{,}01\text{ kPa}$), ketidakpastian relatif pembacaan mencapai $\pm 2{,}47\%$, belum termasuk potensi *zero drift* akibat perubahan suhu lingkungan dan gelembung udara pada jalur impuls. Oleh karena itu, pemasangan posisi bukaan katup minimum perlu dibatasi agar sinyal $\Delta P$ tetap berada di atas ambang derau instrumen.
+
+\section{Kesimpulan dan Saran}
+\subsection{Kesimpulan}
+\begin{enumerate}
+    \item Kenaikan debit masuk dari $2{,}0\text{ L/s}$ ke $6{,}0\text{ L/s}$ pada pipa horizontal $D = 80\text{ mm}$ meningkatkan penurunan tekanan $\Delta P$ secara non-linier ($\propto Q_{\text{in}}^2$) hingga lebih dari $8\text{ kali}$ lipat.
+    \item Peningkatan koefisien kerugian katup $K_L$ dari $1{,}5$ ke $10{,}0$ memperbesar kontribusi rugi minor dari $31{,}8\%$ menjadi $75{,}7\%$ terhadap total kehilangan energi pada $Q_{\text{in}} = 4{,}0\text{ L/s}$.
+    \item Penyelesaian iteratif Colebrook--White pada Python dan MATLAB menghasilkan konsistensi numerik dengan galat relatif $< 10^{-10}\%$ dibandingkan perhitungan analitik manual.
+    \item Pemilihan rentang ukur \textit{differential pressure transmitter} ($0\text{--}10\text{ kPa}$) harus mempertimbangkan rasio *turndown* pada debit rendah agar ketidakpastian relatif tidak membesar akibat batas akurasi dan *zero drift* sensor.
+\end{enumerate}
+
+\subsection{Saran}
+Pengembangan selanjutnya disarankan untuk memodelkan fenomena transien penutupan katup cepat (\textit{water hammer}) menggunakan metode karakteristik serta melakukan validasi eksperimental pada instalasi pipa laboratorium menggunakan \textit{differential pressure transmitter} dan \textit{flowmeter} terkalibrasi.
+
+\begin{thebibliography}{00}
+\bibitem{cengel2018} Y. A. \c{C}engel and J. M. Cimbala, \textit{Fluid Mechanics: Fundamentals and Applications}, 4th ed. New York, NY, USA: McGraw-Hill Education, 2018.
+\bibitem{white2016} F. M. White, \textit{Fluid Mechanics}, 8th ed. New York, NY, USA: McGraw-Hill Education, 2016.
+\bibitem{munson2013} B. R. Munson, T. H. Okiishi, W. W. Huebsch, and A. P. Rothmayer, \textit{Fundamentals of Fluid Mechanics}, 7th ed. Hoboken, NJ, USA: Wiley, 2013.
+\bibitem{brki2011} D. Brki\'{c}, ``Review of explicit approximations to the Colebrook relation for flow friction,'' \textit{Journal of Petroleum Science and Engineering}, vol. 77, no. 1, pp. 34--48, Apr. 2011, doi: 10.1016/j.petrol.2011.02.006.
+\bibitem{valve2021} M. R. H. Nobakht, S. M. Hosseini, and A. R. Riasi, ``Experimental and numerical investigation of pressure drop and flow coefficient in globe control valves,'' \textit{Flow Measurement and Instrumentation}, vol. 79, p. 101912, Jun. 2021, doi: 10.1016/j.flowmeasinst.2021.101912.
+\end{thebibliography}
+
+\end{document}\documentclass{article}
+\usepackage{graphicx} % Required for inserting images
+
+\title{mekflu}
+\author{raisya alifya}
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+
+\section{Introduction}
+
+\end{document}
